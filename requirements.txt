@@ -21,3 +21,7 @@ mlflow>=3.0
 
 # Streamlit frontend
 streamlit>=1.40
+
+# Prediction API (api/)
+fastapi>=0.115
+uvicorn[standard]>=0.30
