@@ -7,6 +7,7 @@ Run locally from the repo root:
 
 import logging
 import secrets
+import time
 from contextlib import asynccontextmanager
 
 import pandas as pd
@@ -40,6 +41,25 @@ def load_champion(app: FastAPI) -> None:
     metrics.set_model_state(settings.model_uri, loaded.version, loaded=True)
 
 
+def connect_store(
+    database_url: str, attempts: int = 10, wait_seconds: float = 3.0
+) -> PredictionStore:
+    """Create the predictions table, retrying while PostgreSQL is still starting up."""
+    for attempt in range(1, attempts + 1):
+        try:
+            store = PredictionStore(database_url)
+            store.create_tables()
+            return store
+        except Exception as exc:
+            if attempt == attempts:
+                raise
+            log.warning(
+                "Database not ready (attempt %d/%d): %s", attempt, attempts, exc
+            )
+            time.sleep(wait_seconds)
+    raise RuntimeError("unreachable")
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     # Start even if the registry is not ready yet (e.g. before the first training run):
@@ -50,9 +70,7 @@ async def lifespan(app: FastAPI):
         log.warning("Could not load %s at startup: %s", settings.model_uri, exc)
         metrics.set_model_state(settings.model_uri, None, loaded=False)
     if settings.database_url:
-        store = PredictionStore(settings.database_url)
-        store.create_tables()
-        app.state.store = store
+        app.state.store = connect_store(settings.database_url)
     yield
 
 
