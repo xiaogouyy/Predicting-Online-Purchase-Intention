@@ -94,7 +94,11 @@ flowchart LR
 .
 ├── README.md                       ← this file
 ├── requirements.txt                ← Python dependencies
-├── .github/workflows/ci.yml        ← GitHub Actions: runs pytest on every push and pull request
+├── requirements-dev.txt            ← + pytest, coverage and ruff (CI)
+├── ruff.toml                       ← lint rules checked by CI
+├── Dockerfile, .dockerignore       ← project image (prediction API), pushed to GHCR by CD
+├── .github/workflows/ci.yml        ← GitHub Actions CI: ruff lint + pytest on every push and pull request
+├── .github/workflows/cd.yml        ← GitHub Actions CD: after CI passes on main, push images to ghcr.io
 │
 ├── data/                           ← not committed; see data/README.md for how to get it
 │   ├── raw/                        ←    online_shoppers_intention.csv from UCI
@@ -102,6 +106,8 @@ flowchart LR
 │
 ├── notebooks/                      ← modelling notebooks and Streamlit frontend
 │   ├── session_preprocessing.py    ← shared feature pipeline, used by the notebooks, src/ and tests/
+│   ├── schema.py                   ← shared schema of the 17 input features (+ Revenue), used everywhere
+│   ├── preprocessing.py            ← raw records -> validated model input (training and serving)
 │   ├── 01_eda.ipynb                ← 1. data understanding, EDA, feature engineering, split
 │   ├── 02_logistic_regression.ipynb  ← 2. individual model notebooks (one per team member)
 │   ├── 03_naive_bayes.ipynb
@@ -113,6 +119,7 @@ flowchart LR
 │   ├── 09_fine_tuning.ipynb        ← 4. tuning, ensembles, final model, test evaluation
 │   └── streamlit_app.py            ← Streamlit frontend for CSV upload, validation and data preview
 │
+├── src/data_validation.py          ← download, checksum, validate, dedupe and split the UCI data
 ├── src/train_mlflow.py             ← logs the models to MLflow and registers the final model
 ├── src/train.py, src/evaluate.py   ← final model of 09 as scripts: train + threshold, then test evaluation
 ├── src/model_pipeline.py           ←    pipelines shared by train.py and evaluate.py
@@ -184,6 +191,77 @@ mlflow ui --backend-store-uri sqlite:///mlflow.db     # then open http://127.0.0
 ![MLflow runs table](docs/mlflow/runs_table.png)
 ![Stacking run: parameters and metrics](docs/mlflow/stacking_run.png)
 ![Registered model with the champion alias](docs/mlflow/registered_model.png)
+
+## Data schema, validation, CI and CD
+
+### Shared data schema (17 features)
+
+[notebooks/schema.py](notebooks/schema.py) is the one place that defines the model input. Training, the prediction API, the traffic simulator and drift monitoring import it instead of keeping their own column lists. `python notebooks/schema.py` prints it as JSON.
+
+| Group | Columns | Rule |
+|---|---|---|
+| Page counts | `Administrative`, `Informational`, `ProductRelated` | whole number ≥ 0 |
+| Durations | `Administrative_Duration`, `Informational_Duration`, `ProductRelated_Duration` | number ≥ 0 |
+| Page value | `PageValues` | number ≥ 0 |
+| Rates | `BounceRates`, `ExitRates`, `SpecialDay` | number in [0, 1] |
+| Category codes | `OperatingSystems`, `Browser`, `Region`, `TrafficType` | whole number ≥ 1 (labels, not quantities) |
+| Month | `Month` | `Jan` … `Dec`, UCI spelling (`June`, not `Jun`) |
+| Visitor | `VisitorType` | `Returning_Visitor`, `New_Visitor`, `Other` |
+| Weekend | `Weekend` | boolean |
+| **Target** | `Revenue` | boolean or 0/1 (training data only) |
+
+`validate_features(df)` raises a `SchemaError` that lists every problem at once (missing or unexpected columns, missing values, wrong types, values out of range, unknown categories). The schema also exports `NUMERICAL_FEATURES` and `CATEGORICAL_FEATURES` for the Evidently column mapping. A contract test checks that the API request model (`api/schemas.py`) accepts exactly these 17 fields with the same category values.
+
+### Data split, validation and model input
+
+```bash
+python src/data_validation.py   # download from UCI, check SHA-256, validate, dedupe, split -> data/processed/
+```
+
+1. **Download and checksum.** The raw UCI file is checked against the team's SHA-256, so everyone trains on the same bytes.
+2. **Validation** against the shared schema, plus a check that both classes are present.
+3. **Split.** The 125 exact duplicates are removed, then a stratified 80/20 split (`random_state=42`) gives 9,764 training and 2,441 test sessions. The script stops if the two parts share a session ID or a set of feature values, or if any row is lost. It writes `train_raw.csv`, `test_raw.csv`, `split_manifest.csv` and `removed_exact_duplicates.csv` (same steps and seed as `01_eda.ipynb`; checksums in [data/README.md](data/README.md)).
+
+[notebooks/preprocessing.py](notebooks/preprocessing.py) turns any raw records into the model input: it drops `Revenue` and `source_row_id`, accepts numbers and booleans sent as text (HTML forms, CSV, database rows), puts the 17 columns in schema order and validates them. Training (`load_split`) and serving (`prepare_features`) use the same function. The learned steps (log transform, scaling, one-hot encoding) stay inside the model pipeline (`notebooks/session_preprocessing.py`, `src/model_pipeline.py`), so they are fitted on training folds only.
+
+### Continuous integration (GitHub Actions)
+
+[.github/workflows/ci.yml](.github/workflows/ci.yml) runs on every push to `main`, `feature/**`, `feat/**` and `fix/**`, and on every pull request to `main`. It has two jobs; both are required status checks for merging into the protected `main`:
+
+| Job | What it does |
+|---|---|
+| `lint` | `ruff check` with the rules in [ruff.toml](ruff.toml) (pyflakes and pycodestyle errors: unused imports, undefined names, syntax). Only ruff is installed, so it finishes in seconds. |
+| `tests` | installs `requirements-dev.txt` and runs `pytest` with coverage. JUnit and coverage reports are uploaded as a workflow artifact, and the coverage table appears in the run summary. |
+
+Tests use small synthetic data (`tests/conftest.py`), so CI never downloads the UCI file. The data tests are `tests/test_schema.py` (every kind of invalid input is rejected, and the API uses the same schema) and `tests/test_data_split.py` (duplicates removed, 80/20, stratified, no overlap, byte-identical on a re-run, text input from a form handled).
+
+Run the same checks locally before pushing:
+
+```bash
+pip install -r requirements-dev.txt
+ruff check .
+python -m pytest
+```
+
+### Continuous delivery (GitHub Container Registry)
+
+[.github/workflows/cd.yml](.github/workflows/cd.yml) runs when CI succeeds on `main`, that is after a pull request is merged (it can also be started by hand from the Actions tab). It builds every Dockerfile in the repository and pushes the images to GHCR with the built-in `GITHUB_TOKEN`, so no secret is needed.
+
+```
+merge PR -> CI (lint + tests) on main -> CD: build images -> ghcr.io/xiaogouyy/predicting-online-purchase-intention[-<service>]
+```
+
+| Dockerfile | Image | Build context |
+|---|---|---|
+| `Dockerfile` (API, default `uvicorn api.main:app` on port 8000) | `ghcr.io/xiaogouyy/predicting-online-purchase-intention` | repo root |
+| `docker/<name>.Dockerfile` | `ghcr.io/xiaogouyy/predicting-online-purchase-intention-<name>` | repo root |
+| `<dir>/Dockerfile` | `ghcr.io/xiaogouyy/predicting-online-purchase-intention-<dir>` | `<dir>/` |
+
+A new service only needs a Dockerfile in one of these places; [.github/scripts/docker_images.py](.github/scripts/docker_images.py) finds it. Each image gets two tags: `latest` (follows `main`) and `sha-<commit>` (fixed, for rollback). The root image runs as a non-root user, has a `HEALTHCHECK` on `/health` (so compose can use `condition: service_healthy`), and puts `src/` and `notebooks/` on `PYTHONPATH`, so compose can reuse it for training or monitoring with a different `command:`. The API needs `fastapi` and `uvicorn` from PR #24, so #24 is merged before this image is used.
+
+```bash
+docker pull ghcr.io/xiaogouyy/predicting-online-purchase-intention:latest
+```
 
 ---
 
