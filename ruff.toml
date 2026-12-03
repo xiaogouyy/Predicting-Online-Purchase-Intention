@@ -1,0 +1,10 @@
+# Lint rules for CI (component B). Run locally: ruff check .
+# Rules are listed explicitly so a new ruff release cannot change what CI checks.
+line-length = 120
+target-version = "py311"
+# The modelling notebooks are graded course work; CI lints the Python modules only.
+extend-exclude = ["*.ipynb"]
+
+[lint]
+# pycodestyle errors/warnings (no line-length rule) + pyflakes (unused imports, undefined names, ...)
+select = ["E4", "E7", "E9", "F", "W"]
