@@ -2,14 +2,33 @@ name: CI
 
 on:
   push:
-    branches: [main, "feature/**"]
+    branches: [main, "feature/**", "feat/**", "fix/**"]
   pull_request:
     branches: [main]
+  workflow_dispatch:
 
 permissions:
   contents: read
 
+# A newer push to the same branch cancels the run that is still going
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
+  lint:
+    # Fast check (about 10 s): only ruff is installed. Settings in ruff.toml.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install ruff
+        run: pip install "$(grep -E '^ruff==' requirements-dev.txt | cut -d' ' -f1)"
+      - name: Lint with ruff
+        run: ruff check --output-format=github .
+
   tests:
     runs-on: ubuntu-latest
     steps:
