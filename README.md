@@ -257,7 +257,7 @@ merge PR -> CI (lint + tests) on main -> CD: build images -> ghcr.io/xiaogouyy/p
 | `docker/<name>.Dockerfile` | `ghcr.io/xiaogouyy/predicting-online-purchase-intention-<name>` | repo root |
 | `<dir>/Dockerfile` | `ghcr.io/xiaogouyy/predicting-online-purchase-intention-<dir>` | `<dir>/` |
 
-A new service only needs a Dockerfile in one of these places; [.github/scripts/docker_images.py](.github/scripts/docker_images.py) finds it. Each image gets two tags: `latest` (follows `main`) and `sha-<commit>` (fixed, for rollback). The root image puts `src/` and `notebooks/` on `PYTHONPATH`, so compose can reuse it for training or monitoring with a different `command:`.
+A new service only needs a Dockerfile in one of these places; [.github/scripts/docker_images.py](.github/scripts/docker_images.py) finds it. Each image gets two tags: `latest` (follows `main`) and `sha-<commit>` (fixed, for rollback). The root image runs as a non-root user, has a `HEALTHCHECK` on `/health` (so compose can use `condition: service_healthy`), and puts `src/` and `notebooks/` on `PYTHONPATH`, so compose can reuse it for training or monitoring with a different `command:`. The API needs `fastapi` and `uvicorn` from PR #24, so #24 is merged before this image is used.
 
 ```bash
 docker pull ghcr.io/xiaogouyy/predicting-online-purchase-intention:latest
