@@ -67,6 +67,18 @@ def test_training_split_with_a_missing_target_is_rejected(raw_with_duplicates, t
         load_split(tmp_path / "broken.csv")
 
 
+@pytest.mark.parametrize("bad_value", [0.5, 2, -1])
+def test_training_split_with_a_non_binary_target_is_rejected(raw_with_duplicates, tmp_path, bad_value):
+    """A target like 0.5 must not be silently cast to 0 (review comment on #26)."""
+    train, _ = create_splits(raw_with_duplicates, output_dir=tmp_path)
+    broken = train.reset_index()
+    broken["Revenue"] = broken["Revenue"].astype(float)
+    broken.loc[0, "Revenue"] = bad_value
+    broken.to_csv(tmp_path / "broken.csv", index=False)
+    with pytest.raises(SchemaError, match="Revenue"):
+        load_split(tmp_path / "broken.csv")
+
+
 def test_prepare_features_handles_text_input_like_a_web_form(sessions):
     """The frontend / simulator may send everything as strings and in any column order."""
     as_text = sessions.drop(columns="Revenue").head(5).astype(str).iloc[:, ::-1]

@@ -62,7 +62,8 @@ def split_xy(df):
         raise SchemaError([f"Missing columns: ['{TARGET}']"])
     X = prepare_features(df)
     y = df[TARGET]
-    if y.isna().any() or not set(y.astype(int).unique()) <= {0, 1}:
+    # check the raw values before casting: astype(int) would silently turn 0.5 into 0
+    if y.isna().any() or not set(pd.unique(y)) <= {0, 1}:
         raise SchemaError([f"{TARGET}: must be boolean or 0/1 without missing values."])
     return X, y.astype(int).to_numpy()
 
