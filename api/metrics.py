@@ -30,6 +30,11 @@ PREDICT_ERRORS = Counter(
     "Failed /predict calls, by reason",
     ["reason"],  # invalid_input, model_unavailable, batch_too_large, model_error
 )
+MODEL_RELOADS = Counter(
+    "purchase_model_reloads_total",
+    "Calls to POST /reload, by outcome",
+    ["status"],  # success or failure
+)
 DB_WRITE_ERRORS = Counter(
     "purchase_prediction_db_write_errors_total",
     "Prediction batches that could not be written to the database",

@@ -6,10 +6,11 @@ Run locally from the repo root:
 """
 
 import logging
+import secrets
 from contextlib import asynccontextmanager
 
 import pandas as pd
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import FastAPI, Header, HTTPException, Request
 from fastapi.exception_handlers import request_validation_exception_handler
 from fastapi.exceptions import RequestValidationError
 from prometheus_fastapi_instrumentator import Instrumentator
@@ -24,6 +25,7 @@ from api.schemas import (
     Prediction,
     PredictRequest,
     PredictResponse,
+    ReloadResponse,
 )
 
 log = logging.getLogger(__name__)
@@ -136,4 +138,48 @@ def predict(body: PredictRequest, request: Request) -> PredictResponse:
             Prediction(probability=float(p), will_purchase=bool(p >= threshold))
             for p in probabilities
         ],
+    )
+
+
+@app.post("/reload", response_model=ReloadResponse)
+def reload_model(
+    request: Request,
+    x_reload_token: str | None = Header(default=None),
+) -> ReloadResponse:
+    """Load the current champion again, without restarting the container.
+
+    Called by the retraining flow (component F) after it moves the champion alias to a new
+    version. If loading fails, the API keeps serving the previous model.
+    """
+    if settings.reload_token and not secrets.compare_digest(
+        x_reload_token or "", settings.reload_token
+    ):
+        raise HTTPException(status_code=401, detail="Invalid or missing X-Reload-Token")
+
+    previous = request.app.state.model_version
+    try:
+        load_champion(request.app)
+    except Exception as exc:
+        metrics.MODEL_RELOADS.labels(status="failure").inc()
+        log.error(
+            "Reload of %s failed, keeping version %s: %s",
+            settings.model_uri,
+            previous,
+            exc,
+        )
+        raise HTTPException(
+            status_code=503,
+            detail=f"Could not load {settings.model_uri}; still serving version {previous}",
+        ) from exc
+    metrics.MODEL_RELOADS.labels(status="success").inc()
+    log.info(
+        "Reloaded %s: version %s -> %s",
+        settings.model_uri,
+        previous,
+        request.app.state.model_version,
+    )
+    return ReloadResponse(
+        model_uri=settings.model_uri,
+        previous_version=previous,
+        model_version=request.app.state.model_version,
     )
