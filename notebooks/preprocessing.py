@@ -3,7 +3,7 @@
 Training and serving both call prepare_features(), so a model never sees a frame that
 the other side would build differently (column order, Weekend as text, extra id columns).
 The learned feature pipeline itself (log, scaling, one-hot) stays inside the model:
-notebooks/session_preprocessing.py and src/model_pipeline.py.
+session_preprocessing.py (next to this file) and src/model_pipeline.py.
 
     X, y = load_split("data/processed/train_raw.csv")   # training
     X = prepare_features(pd.DataFrame(records))         # API / simulator / monitoring
@@ -11,11 +11,11 @@ notebooks/session_preprocessing.py and src/model_pipeline.py.
 
 import pandas as pd
 
-try:  # run from src/, or with src/ on sys.path (tests)
+try:  # run from notebooks/, or with notebooks/ on sys.path (tests, Docker)
     from schema import (AUDIT_COLUMNS, CODE_COLUMNS, COUNT_COLUMNS, FEATURE_COLUMNS, NUMERICAL_FEATURES, TARGET,
                         SchemaError, validate_features)
-except ModuleNotFoundError:  # imported from the repo root as src.preprocessing
-    from src.schema import (AUDIT_COLUMNS, CODE_COLUMNS, COUNT_COLUMNS, FEATURE_COLUMNS, NUMERICAL_FEATURES, TARGET,
+except ModuleNotFoundError:  # imported from the repo root as notebooks.preprocessing
+    from notebooks.schema import (AUDIT_COLUMNS, CODE_COLUMNS, COUNT_COLUMNS, FEATURE_COLUMNS, NUMERICAL_FEATURES, TARGET,
                             SchemaError, validate_features)
 
 NUMERIC_COLUMNS = NUMERICAL_FEATURES + CODE_COLUMNS

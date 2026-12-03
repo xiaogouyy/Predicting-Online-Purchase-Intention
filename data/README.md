@@ -46,7 +46,7 @@ shasum -a 256 data/raw/online_shoppers_intention.csv
 
 ## Step 2: build the train/test split
 
-**Script (recommended):** `python src/data_validation.py` downloads the file if needed, checks the SHA-256, validates it against the shared schema (`src/schema.py`) and writes the same split, plus `split_manifest.csv` and `removed_exact_duplicates.csv`, to `data/processed/`.
+**Script (recommended):** `python src/data_validation.py` downloads the file if needed, checks the SHA-256, validates it against the shared schema (`notebooks/schema.py`) and writes the same split, plus `split_manifest.csv` and `removed_exact_duplicates.csv`, to `data/processed/`.
 
 **Notebook:** run `notebooks/01_eda.ipynb` from start to finish. It removes the 125 exact duplicate sessions, makes a stratified 80/20 split (`random_state=42`), and writes `train_raw.csv` and `test_raw.csv` to `data/processed/`. The other notebooks read these two files, so run the EDA notebook first.
 

@@ -1,14 +1,14 @@
 """Shared data schema: the 17 input features of the UCI Online Shoppers dataset.
 
 This module is the single source of truth for column names, types and allowed values.
-Training (data_validation.py, train*.py), the prediction API, the traffic simulator and
-drift monitoring should import from here instead of writing the list again.
+Training (src/data_validation.py, train*.py), the prediction API, the traffic simulator
+and drift monitoring should import from here instead of writing the list again.
 
-    from schema import FEATURE_COLUMNS, validate_features      # scripts in src/, tests
-    from src.schema import FEATURE_COLUMNS, validate_features  # code run from the repo root
+    from schema import FEATURE_COLUMNS, validate_features            # notebooks/ on sys.path (tests, Docker)
+    from notebooks.schema import FEATURE_COLUMNS, validate_features  # code run from the repo root
 
 Print the schema as JSON (e.g. for the README or another service):
-    python src/schema.py
+    python notebooks/schema.py
 """
 
 import json

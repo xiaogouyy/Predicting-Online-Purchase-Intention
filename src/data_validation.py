@@ -3,6 +3,7 @@
 Run from the repository root: python src/data_validation.py
 """
 
+import sys
 from hashlib import sha256
 from io import BytesIO
 from pathlib import Path
@@ -12,13 +13,12 @@ from zipfile import ZipFile
 import pandas as pd
 from sklearn.model_selection import train_test_split
 
-try:  # run as a script from src/, or with src/ on sys.path (tests)
-    from schema import TARGET, validate_features
-except ModuleNotFoundError:  # imported from the repo root as src.data_validation
-    from src.schema import TARGET, validate_features
-
-
 ROOT = Path(__file__).resolve().parents[1]
+# The shared schema lives in notebooks/ (team rule: data code goes in notebooks/)
+sys.path.insert(0, str(ROOT / "notebooks"))
+from schema import TARGET, validate_features  # noqa: E402
+
+
 CSV_NAME = "online_shoppers_intention.csv"
 RAW_PATH = ROOT / "data" / "raw" / CSV_NAME
 DOWNLOAD_URL = (
@@ -59,7 +59,7 @@ def download_data():
 def validate_data(df):
     """Reject invalid raw data and report duplicates before splitting.
 
-    Column names, types and value ranges come from the shared schema (src/schema.py),
+    Column names, types and value ranges come from the shared schema (notebooks/schema.py),
     so training data and API requests are checked against the same rules.
     """
     validate_features(df, require_target=True)

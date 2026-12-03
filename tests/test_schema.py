@@ -1,4 +1,4 @@
-"""Unit tests for src/schema.py, the shared 17-feature schema (component B)."""
+"""Unit tests for notebooks/schema.py, the shared 17-feature schema (component B)."""
 import sys
 
 import numpy as np
