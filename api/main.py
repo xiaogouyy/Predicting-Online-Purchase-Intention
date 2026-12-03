@@ -5,10 +5,14 @@ Run locally from the repo root:
     # interactive docs at http://127.0.0.1:8000/docs
 """
 
+import logging
+from contextlib import asynccontextmanager
+
 import pandas as pd
 from fastapi import FastAPI, HTTPException, Request
 
 from api.config import get_settings
+from api.model_loader import load_model
 from api.schemas import (
     FEATURE_COLUMNS,
     HealthResponse,
@@ -17,14 +21,35 @@ from api.schemas import (
     PredictResponse,
 )
 
+log = logging.getLogger(__name__)
 settings = get_settings()
+
+
+def load_champion(app: FastAPI) -> None:
+    """Load the champion from the registry and attach it to the app."""
+    loaded = load_model(settings.mlflow_tracking_uri, settings.model_uri)
+    app.state.model = loaded.model
+    app.state.model_version = loaded.version
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    # Start even if the registry is not ready yet (e.g. before the first training run):
+    # /health then reports "degraded" and /predict answers 503 instead of the container crashing.
+    try:
+        load_champion(app)
+    except Exception as exc:  # noqa: BLE001 - any MLflow / network error
+        log.warning("Could not load %s at startup: %s", settings.model_uri, exc)
+    yield
+
 
 app = FastAPI(
     title="Purchase intent API",
     description="Scores online shopping sessions with the champion purchase-intent model.",
     version="0.1.0",
+    lifespan=lifespan,
 )
-# The model is attached here at startup (next commit) or by the tests.
+# Filled by lifespan() at startup, or directly by the tests.
 app.state.model = None
 app.state.model_version = None
 
