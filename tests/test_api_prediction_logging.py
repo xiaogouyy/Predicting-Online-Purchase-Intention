@@ -63,3 +63,23 @@ def test_database_outage_does_not_block_prediction(client, store, monkeypatch):
     r = client.post("/predict", json={"sessions": [VALID]})
     assert r.status_code == 200
     assert r.json()["predictions"][0]["probability"] == 0.8
+
+
+def test_startup_retries_until_the_database_is_up(tmp_path, monkeypatch):
+    from api import main
+
+    calls = {"n": 0}
+    real_create = PredictionStore.create_tables
+
+    def flaky_create(self):
+        calls["n"] += 1
+        if calls["n"] < 3:
+            raise ConnectionError("postgres is starting")
+        real_create(self)
+
+    monkeypatch.setattr(PredictionStore, "create_tables", flaky_create)
+    store = main.connect_store(
+        f"sqlite:///{tmp_path / 'p.db'}", attempts=5, wait_seconds=0
+    )
+    assert calls["n"] == 3
+    assert read_log(store).empty

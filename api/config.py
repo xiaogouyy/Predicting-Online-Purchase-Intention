@@ -23,6 +23,9 @@ class Settings:
     max_batch_size: int
     # Where predictions are logged (PostgreSQL in docker-compose). Empty string = do not log.
     database_url: str
+    # Shared secret for POST /reload (sent as header X-Reload-Token). Empty = no check.
+    # Set it in .env (git-ignored) or as a GitHub Actions secret, never in the code.
+    reload_token: str
 
 
 def get_settings() -> Settings:
@@ -34,4 +37,5 @@ def get_settings() -> Settings:
         decision_threshold=float(os.getenv("DECISION_THRESHOLD", "0.36")),
         max_batch_size=int(os.getenv("MAX_BATCH_SIZE", "1000")),
         database_url=os.getenv("DATABASE_URL", f"sqlite:///{ROOT / 'predictions.db'}"),
+        reload_token=os.getenv("RELOAD_TOKEN", ""),
     )

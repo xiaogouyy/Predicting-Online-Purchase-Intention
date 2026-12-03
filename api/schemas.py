@@ -96,3 +96,9 @@ class HealthResponse(BaseModel):
     model_uri: str
     model_version: str | None
     detail: str | None = None
+
+
+class ReloadResponse(BaseModel):
+    model_uri: str
+    previous_version: str | None
+    model_version: str | None
