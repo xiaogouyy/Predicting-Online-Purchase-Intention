@@ -1,0 +1,96 @@
+# docker compose up -d   starts the stack
+# docker compose down    stops it (add -v to also delete the MLflow and Prefect data)
+#
+# Training side of the stack:
+#   mlflow   experiment tracking + Model Registry           http://localhost:5000
+#   prefect  Prefect server and UI                          http://localhost:4200
+#   trainer  runs the training flow once, then exits (skipped if a champion is already registered)
+#   retrain  serves the flow as the deployment "purchase-intent-training/retrain" for drift monitoring
+# The prediction API can wait for `trainer: condition: service_completed_successfully`,
+# then load models:/purchase-intent-stacking@champion from http://mlflow:5000.
+
+x-training-image: &training-image
+  build:
+    context: .
+    dockerfile: docker/training.Dockerfile
+  image: purchase-intent-training:latest
+
+x-training-env: &training-env
+  MLFLOW_TRACKING_URI: http://mlflow:5000
+  PREFECT_API_URL: http://prefect:4200/api
+
+services:
+  mlflow:
+    <<: *training-image
+    # Runs and registry: SQLite file in the mlflow-data volume for now. Set MLFLOW_BACKEND_STORE_URI
+    # (e.g. in .env) to move them to a database later. Model files are always stored by the server
+    # itself (--serve-artifacts), so the other containers only need its URL.
+    # --allowed-hosts: other containers call it as "mlflow:5000", which MLflow 3 rejects by default.
+    command: >
+      mlflow server
+      --host 0.0.0.0 --port 5000 --workers 1
+      --backend-store-uri ${MLFLOW_BACKEND_STORE_URI:-sqlite:////mlflow/mlflow.db}
+      --artifacts-destination /mlflow/artifacts
+      --serve-artifacts
+      --allowed-hosts mlflow,mlflow:5000,localhost,localhost:*,127.0.0.1,127.0.0.1:*
+    ports:
+      - "5000:5000"
+    volumes:
+      - mlflow-data:/mlflow
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:5000/health', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+
+  prefect:
+    <<: *training-image
+    command: prefect server start --host 0.0.0.0 --port 4200
+    environment:
+      PREFECT_HOME: /prefect
+      # the UI runs in the browser on the host, so it must call localhost and not 0.0.0.0
+      PREFECT_SERVER_UI_API_URL: http://localhost:4200/api
+      PREFECT_SERVER_ANALYTICS_ENABLED: "false"
+    ports:
+      - "4200:4200"
+    volumes:
+      - prefect-data:/prefect
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:4200/api/health', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+
+  trainer:
+    <<: *training-image
+    command: python src/training_flow.py --skip-if-registered
+    environment:
+      <<: *training-env
+    volumes:
+      - ./data:/app/data
+    depends_on:
+      mlflow:
+        condition: service_healthy
+      prefect:
+        condition: service_healthy
+    restart: "no"
+
+  retrain:
+    <<: *training-image
+    command: python src/training_flow.py --serve
+    environment:
+      <<: *training-env
+      # optional: e.g. http://api:8000/reload, so the API loads the new champion after a retraining run
+      API_RELOAD_URL: ${API_RELOAD_URL:-}
+    volumes:
+      - ./data:/app/data
+    depends_on:
+      trainer:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+volumes:
+  mlflow-data:
+  prefect-data:
