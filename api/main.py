@@ -12,6 +12,7 @@ import pandas as pd
 from fastapi import FastAPI, HTTPException, Request
 
 from api.config import get_settings
+from api.db import PredictionStore
 from api.model_loader import load_model
 from api.schemas import (
     FEATURE_COLUMNS,
@@ -40,6 +41,10 @@ async def lifespan(app: FastAPI):
         load_champion(app)
     except Exception as exc:  # noqa: BLE001 - any MLflow / network error
         log.warning("Could not load %s at startup: %s", settings.model_uri, exc)
+    if settings.database_url:
+        store = PredictionStore(settings.database_url)
+        store.create_tables()
+        app.state.store = store
     yield
 
 
@@ -52,6 +57,7 @@ app = FastAPI(
 # Filled by lifespan() at startup, or directly by the tests.
 app.state.model = None
 app.state.model_version = None
+app.state.store = None  # PredictionStore; None = predictions are not logged
 
 
 @app.get("/health", response_model=HealthResponse)
@@ -80,10 +86,17 @@ def predict(body: PredictRequest, request: Request) -> PredictResponse:
     threshold = (
         settings.decision_threshold if body.threshold is None else body.threshold
     )
-    frame = pd.DataFrame(
-        [s.model_dump() for s in body.sessions], columns=FEATURE_COLUMNS
-    )
+    rows = [s.model_dump() for s in body.sessions]
+    frame = pd.DataFrame(rows, columns=FEATURE_COLUMNS)
     probabilities = model.predict_proba(frame)[:, 1]
+
+    store = request.app.state.store
+    if store is not None:
+        # Logging must not cost the user their prediction: a database outage is logged, not raised.
+        try:
+            store.write(rows, probabilities, threshold, request.app.state.model_version)
+        except Exception as exc:  # noqa: BLE001 - any database error
+            log.error("Could not log %d predictions: %s", len(rows), exc)
 
     return PredictResponse(
         model_uri=settings.model_uri,
