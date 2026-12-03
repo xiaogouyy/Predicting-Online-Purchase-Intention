@@ -3,6 +3,7 @@ branch = True
 source =
     src
     notebooks
+    api
 omit =
     *.ipynb
 
