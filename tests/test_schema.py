@@ -45,6 +45,9 @@ def _set(col, value):
     (_set("PageValues", np.inf), "PageValues: contains inf"),
     (lambda df: df.assign(Weekend=df["Weekend"].astype(str)), "Weekend: must be boolean"),
     (lambda df: df.assign(Revenue=df["Revenue"] + 1), "Revenue: must be boolean or 0/1"),
+    # the guideline's data-validation examples: required columns present, no missing target
+    (lambda df: df.drop(columns="Revenue"), "Missing columns: ['Revenue']"),
+    (_set("Revenue", np.nan), "Revenue: 1 missing value(s)"),
 ])
 def test_each_kind_of_bad_input_is_reported(corrupt, message, sessions):
     errors = check_features(corrupt(sessions.copy()), require_target=True)
