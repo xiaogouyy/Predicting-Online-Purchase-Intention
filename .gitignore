@@ -28,6 +28,9 @@ mlflow.db
 mlruns/
 mlartifacts/
 
+# Local prediction log of the API (PostgreSQL is used in docker-compose)
+predictions.db
+
 # Local test and coverage reports (CI publishes reports as artifacts)
 .pytest_cache/
 .ruff_cache/

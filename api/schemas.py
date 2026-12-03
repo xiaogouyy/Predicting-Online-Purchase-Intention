@@ -1,7 +1,7 @@
 """Request and response models of the prediction API.
 
-The input rules match src/data_validation.py (component B), so the API accepts exactly
-the sessions that the training data could contain:
+Column names and category values come from the shared schema (notebooks/schema.py,
+component B), so the API accepts exactly the sessions that the training data could contain:
 - page counts and category codes are whole numbers; codes start at 1
 - durations and PageValues are non-negative
 - BounceRates, ExitRates and SpecialDay are in [0, 1]
@@ -13,30 +13,13 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
-Month = Literal[
-    "Jan", "Feb", "Mar", "Apr", "May", "June", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"
-]
-VisitorType = Literal["Returning_Visitor", "New_Visitor", "Other"]
+from schema import FEATURE_COLUMNS, MONTHS, VISITOR_TYPES  # shared schema, notebooks/schema.py
 
-FEATURE_COLUMNS = [
-    "Administrative",
-    "Administrative_Duration",
-    "Informational",
-    "Informational_Duration",
-    "ProductRelated",
-    "ProductRelated_Duration",
-    "BounceRates",
-    "ExitRates",
-    "PageValues",
-    "SpecialDay",
-    "Month",
-    "OperatingSystems",
-    "Browser",
-    "Region",
-    "TrafficType",
-    "VisitorType",
-    "Weekend",
-]
+Month = Literal[tuple(MONTHS)]
+VisitorType = Literal[tuple(VISITOR_TYPES)]
+
+# Re-exported so the rest of the API keeps importing it from here
+__all__ = ["FEATURE_COLUMNS"]
 
 
 class Session(BaseModel):

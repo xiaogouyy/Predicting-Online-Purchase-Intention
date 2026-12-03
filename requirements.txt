@@ -25,3 +25,5 @@ streamlit>=1.40
 # Prediction API (api/)
 fastapi>=0.115
 uvicorn[standard]>=0.30
+sqlalchemy>=2.0
+psycopg[binary]>=3.2   # PostgreSQL driver for DATABASE_URL=postgresql+psycopg://...
