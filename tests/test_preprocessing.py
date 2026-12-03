@@ -1,6 +1,5 @@
 """Unit tests for notebooks/session_preprocessing.py (the shared feature pipeline)."""
 import numpy as np
-import pandas as pd
 import pytest
 
 from session_preprocessing import (SessionFeatureEngineer, make_preprocessing_pipeline,
