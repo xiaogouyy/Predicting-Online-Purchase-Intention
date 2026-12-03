@@ -3,6 +3,8 @@
 The flow runs for real on Prefect's temporary test server. Data loading, training and the
 MLflow registry are replaced by mocks, so no dataset, MLflow server or model training is needed.
 """
+import threading
+from http.server import BaseHTTPRequestHandler, HTTPServer
 from types import SimpleNamespace
 from unittest.mock import Mock
 
@@ -60,3 +62,44 @@ def test_flow_stops_before_registering_a_model_that_loses_to_the_baseline(fake_s
     with pytest.raises(ValueError, match="does not beat the baseline"):
         training_flow.training_pipeline(quick=True)
     fake_steps.register.assert_not_called()
+
+
+@pytest.fixture
+def fake_api():
+    """A small local HTTP server standing in for POST /reload: 200 with the right token, else 401."""
+    received = []
+
+    class Handler(BaseHTTPRequestHandler):
+        def do_POST(self):
+            token = self.headers.get("X-Reload-Token")
+            received.append(token)
+            self.send_response(200 if token == "secret" else 401)
+            self.end_headers()
+
+        def log_message(self, *args):
+            pass
+
+    server = HTTPServer(("127.0.0.1", 0), Handler)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    yield SimpleNamespace(url=f"http://127.0.0.1:{server.server_port}/reload", received=received)
+    server.shutdown()
+
+
+def test_reload_sends_the_token_from_the_environment(fake_api, monkeypatch, capsys):
+    monkeypatch.setenv("API_RELOAD_URL", fake_api.url)
+    monkeypatch.setenv("RELOAD_TOKEN", "secret")
+
+    training_flow.reload_api.fn("3")
+
+    assert fake_api.received == ["secret"]
+    assert "API answered 200" in capsys.readouterr().out
+
+
+def test_reload_prints_the_status_when_the_api_says_no(fake_api, monkeypatch, capsys):
+    monkeypatch.setenv("API_RELOAD_URL", fake_api.url)
+    monkeypatch.delenv("RELOAD_TOKEN", raising=False)
+
+    training_flow.reload_api.fn("3")  # must not raise: the model is registered anyway
+
+    assert fake_api.received == [None]
+    assert "API answered 401" in capsys.readouterr().out

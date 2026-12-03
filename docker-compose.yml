@@ -84,6 +84,8 @@ services:
       <<: *training-env
       # optional: e.g. http://api:8000/reload, so the API loads the new champion after a retraining run
       API_RELOAD_URL: ${API_RELOAD_URL:-}
+      # same value as the API's RELOAD_TOKEN, set in .env (never committed)
+      RELOAD_TOKEN: ${RELOAD_TOKEN:-}
     volumes:
       - ./data:/app/data
     depends_on:

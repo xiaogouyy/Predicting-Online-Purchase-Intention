@@ -19,6 +19,7 @@ on a laptop. In docker compose, PREFECT_API_URL and MLFLOW_TRACKING_URI point to
 """
 import argparse
 import os
+import urllib.error
 import urllib.request
 
 import pandas as pd
@@ -66,11 +67,17 @@ def reload_api(version):
     if not url:
         print("API_RELOAD_URL is not set, the API keeps its current model until it restarts.")
         return
+    # the API can ask for a shared token (RELOAD_TOKEN in .env), sent in the X-Reload-Token header
+    token = os.getenv("RELOAD_TOKEN")
+    headers = {"X-Reload-Token": token} if token else {}
     # a failed reload should not fail the training: the new model is registered anyway
     try:
-        request = urllib.request.Request(url, method="POST")
+        request = urllib.request.Request(url, method="POST", headers=headers)
         with urllib.request.urlopen(request, timeout=30) as response:
             print(f"API answered {response.status} after loading version {version}")
+    except urllib.error.HTTPError as e:
+        # the API was reached but said no (e.g. 401 wrong token, 503 model could not be loaded)
+        print(f"API answered {e.code} {e.reason} to the reload of version {version}")
     except OSError as e:
         print(f"Could not reach the API at {url}: {e}")
 
