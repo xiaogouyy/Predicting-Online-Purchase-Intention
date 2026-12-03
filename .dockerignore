@@ -1,0 +1,28 @@
+# Keep the build context small: code and configs only.
+.git
+.github
+.ruff_cache
+.pytest_cache
+**/__pycache__
+**/.ipynb_checkpoints
+.venv
+venv
+.env
+
+# data, outputs and local MLflow stores are mounted or served, never baked in
+data
+results
+models
+docs
+mlflow.db
+mlruns
+mlartifacts
+*.joblib
+*.pkl
+
+# notebooks: only the shared feature pipeline is needed at runtime
+notebooks/*.ipynb
+tests
+htmlcov
+coverage.xml
+junit.xml
