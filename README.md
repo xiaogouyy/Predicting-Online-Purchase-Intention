@@ -106,6 +106,8 @@ flowchart LR
 │
 ├── notebooks/                      ← modelling notebooks and Streamlit frontend
 │   ├── session_preprocessing.py    ← shared feature pipeline, used by the notebooks, src/ and tests/
+│   ├── schema.py                   ← shared schema of the 17 input features (+ Revenue), used everywhere
+│   ├── preprocessing.py            ← raw records -> validated model input (training and serving)
 │   ├── 01_eda.ipynb                ← 1. data understanding, EDA, feature engineering, split
 │   ├── 02_logistic_regression.ipynb  ← 2. individual model notebooks (one per team member)
 │   ├── 03_naive_bayes.ipynb
@@ -117,9 +119,7 @@ flowchart LR
 │   ├── 09_fine_tuning.ipynb        ← 4. tuning, ensembles, final model, test evaluation
 │   └── streamlit_app.py            ← Streamlit frontend for CSV upload, validation and data preview
 │
-├── src/schema.py                   ← shared schema of the 17 input features (+ Revenue), used everywhere
 ├── src/data_validation.py          ← download, checksum, validate, dedupe and split the UCI data
-├── src/preprocessing.py            ← raw records -> validated model input (training and serving)
 ├── src/train_mlflow.py             ← logs the models to MLflow and registers the final model
 ├── src/train.py, src/evaluate.py   ← final model of 09 as scripts: train + threshold, then test evaluation
 ├── src/model_pipeline.py           ←    pipelines shared by train.py and evaluate.py
@@ -196,7 +196,7 @@ mlflow ui --backend-store-uri sqlite:///mlflow.db     # then open http://127.0.0
 
 ### Shared data schema (17 features)
 
-[src/schema.py](src/schema.py) is the one place that defines the model input. Training, the prediction API, the traffic simulator and drift monitoring import it instead of keeping their own column lists. `python src/schema.py` prints it as JSON.
+[notebooks/schema.py](notebooks/schema.py) is the one place that defines the model input. Training, the prediction API, the traffic simulator and drift monitoring import it instead of keeping their own column lists. `python notebooks/schema.py` prints it as JSON.
 
 | Group | Columns | Rule |
 |---|---|---|
@@ -222,7 +222,7 @@ python src/data_validation.py   # download from UCI, check SHA-256, validate, de
 2. **Validation** against the shared schema, plus a check that both classes are present.
 3. **Split.** The 125 exact duplicates are removed, then a stratified 80/20 split (`random_state=42`) gives 9,764 training and 2,441 test sessions. The script stops if the two parts share a session ID or a set of feature values, or if any row is lost. It writes `train_raw.csv`, `test_raw.csv`, `split_manifest.csv` and `removed_exact_duplicates.csv` (same steps and seed as `01_eda.ipynb`; checksums in [data/README.md](data/README.md)).
 
-[src/preprocessing.py](src/preprocessing.py) turns any raw records into the model input: it drops `Revenue` and `source_row_id`, accepts numbers and booleans sent as text (HTML forms, CSV, database rows), puts the 17 columns in schema order and validates them. Training (`load_split`) and serving (`prepare_features`) use the same function. The learned steps (log transform, scaling, one-hot encoding) stay inside the model pipeline (`notebooks/session_preprocessing.py`, `src/model_pipeline.py`), so they are fitted on training folds only.
+[notebooks/preprocessing.py](notebooks/preprocessing.py) turns any raw records into the model input: it drops `Revenue` and `source_row_id`, accepts numbers and booleans sent as text (HTML forms, CSV, database rows), puts the 17 columns in schema order and validates them. Training (`load_split`) and serving (`prepare_features`) use the same function. The learned steps (log transform, scaling, one-hot encoding) stay inside the model pipeline (`notebooks/session_preprocessing.py`, `src/model_pipeline.py`), so they are fitted on training folds only.
 
 ### Continuous integration (GitHub Actions)
 
