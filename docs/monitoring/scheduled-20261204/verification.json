@@ -1,0 +1,110 @@
+{
+  "verified_on": "2026-12-04",
+  "timezone": "America/Toronto",
+  "repository": "https://github.com/xiaogouyy/Predicting-Online-Purchase-Intention",
+  "F_pull_request": 41,
+  "F_final_head": "fc269ffbd81525b94ca36b249f831cd9df3441c0",
+  "F_source_unchanged_since": "8547ee1b238c1495131623ad4b658afb2a6d394a",
+  "monitor_demo_settings": {
+    "MONITOR_INTERVAL_MINUTES": 0.5,
+    "DRIFT_WINDOW_MINUTES": 10,
+    "DRIFT_MAX_ROWS": 200,
+    "DRIFT_MIN_ROWS": 100,
+    "DRIFT_SHARE_THRESHOLD": 0.3,
+    "RETRAIN_COOLDOWN_MINUTES": 60,
+    "DRIFT_RETRAIN": true,
+    "DRIFT_DATA_SOURCE": "scheduled-fg-validation"
+  },
+  "deployments_after_restoring_defaults": [
+    {
+      "id": "e7078af7-d7e2-48be-a878-6c2e5563d3ba",
+      "name": "every-0.5-minutes",
+      "paused": true,
+      "schedules": [
+        {
+          "id": "f02c3425-ea36-454d-8084-b06f8439311c",
+          "created": "2026-12-04T16:05:46.614819Z",
+          "updated": "2026-12-04T16:05:46.614829Z",
+          "deployment_id": "e7078af7-d7e2-48be-a878-6c2e5563d3ba",
+          "schedule": {
+            "interval": 30.0,
+            "anchor_date": "2026-12-04T16:05:46.606349Z",
+            "timezone": "UTC"
+          },
+          "active": true,
+          "max_scheduled_runs": null,
+          "parameters": {},
+          "slug": null
+        }
+      ],
+      "parameters": {
+        "retrain": true,
+        "window_minutes": null
+      }
+    },
+    {
+      "id": "b2c8f707-8e9c-41d8-9549-aaa5386375ce",
+      "name": "every-5-minutes",
+      "paused": false,
+      "schedules": [
+        {
+          "id": "a2ed7df9-2e9e-4bd6-a445-754ad19bd5be",
+          "created": "2026-12-04T16:17:10.102433Z",
+          "updated": "2026-12-04T16:17:10.102443Z",
+          "deployment_id": "b2c8f707-8e9c-41d8-9549-aaa5386375ce",
+          "schedule": {
+            "interval": 300.0,
+            "anchor_date": "2026-12-04T16:17:10.094285Z",
+            "timezone": "UTC"
+          },
+          "active": true,
+          "max_scheduled_runs": null,
+          "parameters": {},
+          "slug": null
+        }
+      ],
+      "parameters": {
+        "retrain": true,
+        "window_minutes": null
+      }
+    }
+  ],
+  "checks": {
+    "unit": "247 passed, 6 skipped in 42.86s",
+    "real_service_observability": "2 passed in 35.16s",
+    "ruff": "passed",
+    "diff_check": "passed"
+  },
+  "sha256": {
+    "docker-compose.yml": "af5d53b18b6e78370ec4bfb90d2813ae29c95ba4df1a16fc2b2ea5101890fcdc",
+    "docs/monitoring/scheduled-20261204/README.md": "f3960290848b19d3c742e77a929fa6b8ed295afb39a3029697ab54c391f2cb41",
+    "docs/monitoring/scheduled-20261204/drift-alert.jpg": "401e7a1c5f16c7d800df79965156554ab3b734158e9011cf2b255c82af107a10",
+    "docs/monitoring/scheduled-20261204/drift-dashboard.jpg": "c9c32037bbed84791feed75d871cfa99160e6dd34e67a0cf6bfae2c9c79b4f80",
+    "docs/monitoring/scheduled-20261204/drift-observed.json": "ce09abe892368078092456b5fda572c1d0aceb07694eae7e27c5c8efb40034d6",
+    "docs/monitoring/scheduled-20261204/drift-summary.json": "086f5ddac7d6f67b0c0bf6062514b61dc74e831116867976ee041a1f2950c7f0",
+    "docs/monitoring/scheduled-20261204/normal-dashboard.jpg": "478d9513be13fc3fb073fb4ef5a421669a0ca1f28d3d56c1478587421e08780c",
+    "docs/monitoring/scheduled-20261204/normal-observed.json": "1cd0bd1ea3722e04b72ea1bb2bcefbc1ec12e0b1c5f6ced1f78739145cc75566",
+    "docs/monitoring/scheduled-20261204/normal-summary.json": "609c3671876ee24195a4731b182a3689237c3cf59a450254174aa3a92a28d1be",
+    "docs/monitoring/scheduled-20261204/recovery-dashboard.jpg": "598efb1ca9c37fd79bb8e7062be0af949a25fccd191b76b3e0fad7a9c20bdc24",
+    "docs/monitoring/scheduled-20261204/recovery-observed.json": "e02715476bb1e4b5dd2cca7db8ae0bc2a0ee21df9b1eeaf4034d9701bdc063a5",
+    "docs/monitoring/scheduled-20261204/recovery-summary.json": "ab61a98d527a0e3e6f1e0ac7530f8a7dad806560c5d05679384da00bfd2c5bfb",
+    "docs/monitoring/scheduled-20261204/recovery-window.jpg": "2ca50d617f4b317b9dd31190f8ae030363d0c8a29e5f2d911b2c0063de21a222",
+    "docs/monitoring/scheduled-20261204/retraining-completed.json": "3ea53066979b924d50d32954ad41daafbcbc6a2de88029eef9aa7abe657f01b2",
+    "monitoring/grafana/dashboards/purchase-intent.json": "445dcb041436cdd4ac1e20e33cacf3612af28839129240c03d3bb8d48ecc1086",
+    "monitoring/prometheus/prometheus.yml": "e422e408ac58e1643a3ac8b90b1689b8ac2f290c18a2f1c05d156a85ba5d29a5",
+    "monitoring/verify_scheduled.py": "28af7e2c14fbc1ff7615e21ec7557cc2541a43122c24b1f57237e07e4ab46617",
+    "requirements.txt": "b33396c01d2477e0f3e4a144273641b666dea1104738c1d298c6b69267b5c508",
+    "src/drift.py": "ce1f02ddecf6a3dd78f552882b738dfd7f9f0709e3fad1d005852d1d9e28c762",
+    "src/drift_monitor.py": "12bf662c50b6d4496d7b4d32f560cc3aa66318f2cb0c38230c90a6445bf8f326",
+    "src/training_flow.py": "bc2fd5154b923351bd4380cd094c8fd5d87bdf3f4e889d266781e5e1c148ac7a",
+    "tests/integration/test_observability.py": "be17e022667ed824307438f40c0b8ea11fa4354b682b2c1f915b60e7abaf316e",
+    "monitoring/grafana/provisioning/alerting/alerts.json": "a318ce2baff6affea39ad7818f213b453e892aca2cdcc3d08b9d37e2c8bb9497",
+    "monitoring/grafana/provisioning/datasources/datasources.yml": "d68c874b3ff09d30b68ac8377c8093fbb99f4b07f0ca1e57b1e5405756e863fa",
+    "monitoring/grafana/provisioning/dashboards/dashboards.yml": "b4e1a5a5bfd0f976bcf94251fcc2158d2dedd161b53753192c6095719431c664"
+  },
+  "traffic_request_log_sha256": {
+    "normal": "d0dfb101aad1fc34c0ff44780592af9a5a35da3955bb8206e2286de2eb9306c3",
+    "drift": "eb48a6a0efd9d965793ff3765f09ef75e593751419c71c1d05578bdc1c077aa0",
+    "recovery": "ed6069a92bc76e77ccd73a7169570ae2545477cae321c786949bcb23c2e4fd9c"
+  }
+}

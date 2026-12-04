@@ -1,0 +1,146 @@
+{
+  "mode": "drift",
+  "observed_at": "2026-12-04 16:11:20.442963+00:00",
+  "monitoring_window": {
+    "id": 14,
+    "window_start": "2026-12-04 16:01:16.648493+00:00",
+    "window_end": "2026-12-04 16:11:16.648493+00:00",
+    "dataset_drift": true,
+    "drift_share": 0.6470588235294118,
+    "drift_threshold": 0.3,
+    "sample_count": 200,
+    "n_reference": 9764,
+    "n_drifted": 11,
+    "engine": "evidently",
+    "accuracy": null,
+    "f1": null,
+    "model_version": "1",
+    "data_source": "scheduled-fg-validation",
+    "created_at": "2026-12-04 16:11:18.708025+00:00"
+  },
+  "audit_runs": [
+    {
+      "id": 12,
+      "run_at": "2026-12-04 16:10:47.078525+00:00",
+      "status": "drift",
+      "window_start": "2026-12-04 16:00:47.078525+00:00",
+      "window_end": "2026-12-04 16:10:47.078525+00:00",
+      "n_reference": 9764,
+      "n_current": 200,
+      "n_features": 17,
+      "n_drifted": 11,
+      "share_drifted": 0.6470588235294118,
+      "threshold": 0.3,
+      "drift_detected": true,
+      "engine": "evidently",
+      "retrain_requested": true,
+      "retrain_run": "heavy-parakeet",
+      "detail": null
+    },
+    {
+      "id": 13,
+      "run_at": "2026-12-04 16:11:16.648493+00:00",
+      "status": "drift",
+      "window_start": "2026-12-04 16:01:16.648493+00:00",
+      "window_end": "2026-12-04 16:11:16.648493+00:00",
+      "n_reference": 9764,
+      "n_current": 200,
+      "n_features": 17,
+      "n_drifted": 11,
+      "share_drifted": 0.6470588235294118,
+      "threshold": 0.3,
+      "drift_detected": true,
+      "engine": "evidently",
+      "retrain_requested": false,
+      "retrain_run": null,
+      "detail": "Retraining was already requested at 2026-12-04T16:10:47.078525+00:00; cooldown of 60 minutes."
+    },
+    {
+      "id": 14,
+      "run_at": "2026-12-04 16:11:46.518638+00:00",
+      "status": "drift",
+      "window_start": "2026-12-04 16:01:46.518638+00:00",
+      "window_end": "2026-12-04 16:11:46.518638+00:00",
+      "n_reference": 9764,
+      "n_current": 200,
+      "n_features": 17,
+      "n_drifted": 11,
+      "share_drifted": 0.6470588235294118,
+      "threshold": 0.3,
+      "drift_detected": true,
+      "engine": "evidently",
+      "retrain_requested": false,
+      "retrain_run": null,
+      "detail": "Retraining was already requested at 2026-12-04T16:10:47.078525+00:00; cooldown of 60 minutes."
+    },
+    {
+      "id": 15,
+      "run_at": "2026-12-04 16:12:16.382319+00:00",
+      "status": "drift",
+      "window_start": "2026-12-04 16:02:16.382319+00:00",
+      "window_end": "2026-12-04 16:12:16.382319+00:00",
+      "n_reference": 9764,
+      "n_current": 200,
+      "n_features": 17,
+      "n_drifted": 11,
+      "share_drifted": 0.6470588235294118,
+      "threshold": 0.3,
+      "drift_detected": true,
+      "engine": "evidently",
+      "retrain_requested": false,
+      "retrain_run": null,
+      "detail": "Retraining was already requested at 2026-12-04T16:10:47.078525+00:00; cooldown of 60 minutes."
+    }
+  ],
+  "alert_states": [
+    {
+      "name": "Prediction API unavailable",
+      "state": "inactive",
+      "health": "ok"
+    },
+    {
+      "name": "Champion model not loaded",
+      "state": "inactive",
+      "health": "ok"
+    },
+    {
+      "name": "Prediction server error rate above 5%",
+      "state": "inactive",
+      "health": "ok"
+    },
+    {
+      "name": "Prediction p95 latency above 1 second",
+      "state": "inactive",
+      "health": "ok"
+    },
+    {
+      "name": "Prediction logging failed",
+      "state": "inactive",
+      "health": "ok"
+    },
+    {
+      "name": "Data drift detected",
+      "state": "firing",
+      "health": "ok"
+    },
+    {
+      "name": "Monitoring window missing or stale",
+      "state": "inactive",
+      "health": "ok"
+    }
+  ],
+  "health_before": {
+    "status": "ok",
+    "model_loaded": true,
+    "model_uri": "models:/purchase-intent-stacking@champion",
+    "model_version": "1",
+    "detail": null
+  },
+  "health_after": {
+    "status": "ok",
+    "model_loaded": true,
+    "model_uri": "models:/purchase-intent-stacking@champion",
+    "model_version": "2",
+    "detail": null
+  }
+}

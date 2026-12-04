@@ -1,0 +1,41 @@
+{
+  "base_main_commit": "ccf1af33a4f3f790f5315c863f58cbed036bc750",
+  "g_branch": "codex/observability",
+  "f_module_commit": "aa23d5b0d6b49d5176ca21344ef8c088cae37474",
+  "verification_mode": "one-off F drift computation over real API prediction windows; no scheduled monitor or retraining",
+  "evidently_version": "0.7.23",
+  "pandas_version": "2.3.3",
+  "input_sha256": {
+    "data/processed/train_raw.csv": "5f0f12cf13dc203981e358de484d546a567de9792676b858faaebce29d0ce933",
+    "data/processed/test_raw.csv": "1e326e7e2479f3ae457f24dd91b100947ecc9c8a8f5a5272ce70702d24d1233c"
+  },
+  "configuration_sha256": {
+    "monitoring/prometheus/prometheus.yml": "e422e408ac58e1643a3ac8b90b1689b8ac2f290c18a2f1c05d156a85ba5d29a5",
+    "monitoring/grafana/dashboards/purchase-intent.json": "445dcb041436cdd4ac1e20e33cacf3612af28839129240c03d3bb8d48ecc1086",
+    "monitoring/grafana/provisioning/alerting/alerts.json": "a318ce2baff6affea39ad7818f213b453e892aca2cdcc3d08b9d37e2c8bb9497",
+    "monitoring/postgres/monitoring.sql": "a7bf5cdf69db550df70650ae76f39cddc2336c188c907389f5cd6003159f215c"
+  },
+  "request_log_sha256": {
+    "normal": "48a79d63597fa8ee253228e230263100c9e7a8c3b6673b5c1658d49ba3af83ec",
+    "drift": "5df63677cadb41b5c69353a3facf1f30f0cfd36ec3316a54e14183ed7074ca8d"
+  },
+  "measured_windows": {
+    "normal": {
+      "prediction_rows": 200,
+      "model_version": "1",
+      "engine": "evidently"
+    },
+    "drift": {
+      "prediction_rows": 200,
+      "model_version": "1",
+      "engine": "evidently"
+    }
+  },
+  "ground_truth_metrics": null,
+  "screenshot_sha256": {
+    "drift-alert.jpg": "4e05d9deda0d874884ac00d271c6f6c715784f452d0b3d95dfc4accaee35aae2",
+    "drift-dashboard.jpg": "be29cecc4b931f878a59fb31b87cb4e89af0821ea31e40d4da12f49ec39fa46b",
+    "drift-share.jpg": "9a0f865310aafa3be802da263dad6703279e79069582e706c60712215f6f4714",
+    "normal-dashboard.jpg": "53453c6e150418da03b423f626deeb3eccbe72d309e49d7ffbb202ec72c854d7"
+  }
+}

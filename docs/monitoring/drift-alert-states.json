@@ -1,0 +1,37 @@
+[
+  {
+    "name": "Prediction API unavailable",
+    "state": "inactive",
+    "health": "ok"
+  },
+  {
+    "name": "Champion model not loaded",
+    "state": "inactive",
+    "health": "ok"
+  },
+  {
+    "name": "Prediction server error rate above 5%",
+    "state": "inactive",
+    "health": "ok"
+  },
+  {
+    "name": "Prediction p95 latency above 1 second",
+    "state": "inactive",
+    "health": "ok"
+  },
+  {
+    "name": "Prediction logging failed",
+    "state": "inactive",
+    "health": "ok"
+  },
+  {
+    "name": "Data drift detected",
+    "state": "firing",
+    "health": "ok"
+  },
+  {
+    "name": "Monitoring window missing or stale",
+    "state": "inactive",
+    "health": "ok"
+  }
+]

@@ -1,0 +1,20 @@
+{
+  "mode": "normal",
+  "drift_profile": null,
+  "started_at_utc": "2026-12-04T16:05:42.828677+00:00",
+  "finished_at_utc": "2026-12-04T16:06:23.473533+00:00",
+  "api_url": "http://127.0.0.1:8000/predict",
+  "data_path": "data/processed/test_raw.csv",
+  "data_sha256": "1e326e7e2479f3ae457f24dd91b100947ecc9c8a8f5a5272ce70702d24d1233c",
+  "seed": 42,
+  "source_sessions": 2441,
+  "sampling": "with replacement",
+  "rate_limit_rps": 5.0,
+  "requested": 200,
+  "attempted": 200,
+  "successful": 200,
+  "failed": 0,
+  "interrupted": false,
+  "mean_latency_ms": 59.062,
+  "elapsed_seconds": 40.645
+}

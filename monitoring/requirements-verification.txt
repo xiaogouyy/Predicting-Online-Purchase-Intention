@@ -1,0 +1,7 @@
+# Only for the optional one-off replay verification, not for Grafana or Prometheus.
+# F's legacy Evidently adapter requires pandas 2; pandas 3 uses its explicit SciPy fallback.
+evidently==0.7.23
+pandas>=2.2,<3
+python-dotenv>=1.0
+sqlalchemy>=2.0
+psycopg[binary]>=3.2

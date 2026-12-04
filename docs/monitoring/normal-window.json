@@ -1,0 +1,22 @@
+{
+  "id": 2,
+  "window_start": "2026-12-04 04:20:54.076967+00:00",
+  "window_end": "2026-12-04 04:22:34.450479+00:00",
+  "dataset_drift": false,
+  "drift_share": 0.17647058823529413,
+  "drift_threshold": 0.3,
+  "sample_count": 200,
+  "n_reference": 9764,
+  "n_drifted": 3,
+  "engine": "evidently",
+  "model_version": "1",
+  "data_source": "normal-api-replay",
+  "drifted_columns": [
+    "BounceRates",
+    "Browser",
+    "TrafficType"
+  ],
+  "accuracy": null,
+  "f1": null,
+  "engine_note": null
+}

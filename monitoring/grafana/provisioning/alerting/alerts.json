@@ -1,0 +1,741 @@
+{
+  "apiVersion": 1,
+  "groups": [
+    {
+      "orgId": 1,
+      "name": "purchase-intent-health",
+      "folder": "Purchase intent",
+      "interval": "10s",
+      "rules": [
+        {
+          "uid": "purchase-api-down",
+          "title": "Prediction API unavailable",
+          "condition": "C",
+          "for": "30s",
+          "noDataState": "Alerting",
+          "execErrState": "Alerting",
+          "isPaused": false,
+          "dashboardUid": "purchase-intent-operations",
+          "panelId": 1,
+          "labels": {
+            "component": "G",
+            "severity": "warning"
+          },
+          "annotations": {
+            "summary": "Prediction API unavailable",
+            "description": "Prometheus cannot scrape the API. Check api health, networking and /metrics.",
+            "__dashboardUid__": "purchase-intent-operations",
+            "__panelId__": "1"
+          },
+          "data": [
+            {
+              "refId": "A",
+              "relativeTimeRange": {
+                "from": 180,
+                "to": 0
+              },
+              "datasourceUid": "purchase-prometheus",
+              "model": {
+                "refId": "A",
+                "expr": "min(up{job=\"purchase-api\"}) or vector(0)",
+                "instant": true,
+                "range": false,
+                "datasource": {
+                  "type": "prometheus",
+                  "uid": "purchase-prometheus"
+                },
+                "intervalMs": 1000,
+                "maxDataPoints": 43200
+              }
+            },
+            {
+              "refId": "B",
+              "relativeTimeRange": {
+                "from": 0,
+                "to": 0
+              },
+              "datasourceUid": "__expr__",
+              "model": {
+                "refId": "B",
+                "type": "reduce",
+                "expression": "A",
+                "reducer": "last",
+                "datasource": {
+                  "type": "__expr__",
+                  "uid": "__expr__"
+                },
+                "settings": {
+                  "mode": "dropNN"
+                }
+              }
+            },
+            {
+              "refId": "C",
+              "relativeTimeRange": {
+                "from": 0,
+                "to": 0
+              },
+              "datasourceUid": "__expr__",
+              "model": {
+                "refId": "C",
+                "type": "threshold",
+                "expression": "B",
+                "datasource": {
+                  "type": "__expr__",
+                  "uid": "__expr__"
+                },
+                "conditions": [
+                  {
+                    "type": "query",
+                    "query": {
+                      "params": [
+                        "C"
+                      ]
+                    },
+                    "reducer": {
+                      "type": "last",
+                      "params": []
+                    },
+                    "operator": {
+                      "type": "and"
+                    },
+                    "evaluator": {
+                      "type": "lt",
+                      "params": [
+                        1
+                      ]
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "uid": "purchase-model-missing",
+          "title": "Champion model not loaded",
+          "condition": "C",
+          "for": "1m",
+          "noDataState": "Alerting",
+          "execErrState": "Alerting",
+          "isPaused": false,
+          "dashboardUid": "purchase-intent-operations",
+          "panelId": 2,
+          "labels": {
+            "component": "G",
+            "severity": "warning"
+          },
+          "annotations": {
+            "summary": "Champion model not loaded",
+            "description": "The API cannot score sessions. Check the trainer, MLflow registry and champion alias.",
+            "__dashboardUid__": "purchase-intent-operations",
+            "__panelId__": "2"
+          },
+          "data": [
+            {
+              "refId": "A",
+              "relativeTimeRange": {
+                "from": 180,
+                "to": 0
+              },
+              "datasourceUid": "purchase-prometheus",
+              "model": {
+                "refId": "A",
+                "expr": "min(purchase_model_loaded{job=\"purchase-api\"})",
+                "instant": true,
+                "range": false,
+                "datasource": {
+                  "type": "prometheus",
+                  "uid": "purchase-prometheus"
+                },
+                "intervalMs": 1000,
+                "maxDataPoints": 43200
+              }
+            },
+            {
+              "refId": "B",
+              "relativeTimeRange": {
+                "from": 0,
+                "to": 0
+              },
+              "datasourceUid": "__expr__",
+              "model": {
+                "refId": "B",
+                "type": "reduce",
+                "expression": "A",
+                "reducer": "last",
+                "datasource": {
+                  "type": "__expr__",
+                  "uid": "__expr__"
+                },
+                "settings": {
+                  "mode": "dropNN"
+                }
+              }
+            },
+            {
+              "refId": "C",
+              "relativeTimeRange": {
+                "from": 0,
+                "to": 0
+              },
+              "datasourceUid": "__expr__",
+              "model": {
+                "refId": "C",
+                "type": "threshold",
+                "expression": "B",
+                "datasource": {
+                  "type": "__expr__",
+                  "uid": "__expr__"
+                },
+                "conditions": [
+                  {
+                    "type": "query",
+                    "query": {
+                      "params": [
+                        "C"
+                      ]
+                    },
+                    "reducer": {
+                      "type": "last",
+                      "params": []
+                    },
+                    "operator": {
+                      "type": "and"
+                    },
+                    "evaluator": {
+                      "type": "lt",
+                      "params": [
+                        1
+                      ]
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "uid": "purchase-error-rate",
+          "title": "Prediction server error rate above 5%",
+          "condition": "C",
+          "for": "1m",
+          "noDataState": "OK",
+          "execErrState": "Alerting",
+          "isPaused": false,
+          "dashboardUid": "purchase-intent-operations",
+          "panelId": 4,
+          "labels": {
+            "component": "G",
+            "severity": "warning"
+          },
+          "annotations": {
+            "summary": "Prediction server error rate above 5%",
+            "description": "More than 5% of /predict calls fail with 5xx, with at least 10 calls in 2 minutes.",
+            "__dashboardUid__": "purchase-intent-operations",
+            "__panelId__": "4"
+          },
+          "data": [
+            {
+              "refId": "A",
+              "relativeTimeRange": {
+                "from": 180,
+                "to": 0
+              },
+              "datasourceUid": "purchase-prometheus",
+              "model": {
+                "refId": "A",
+                "expr": "((sum(rate(http_requests_total{job=\"purchase-api\",handler=\"/predict\",status=~\"5..|5xx\"}[2m])) or vector(0)) / clamp_min((sum(rate(http_requests_total{job=\"purchase-api\",handler=\"/predict\"}[2m])) or vector(0)), 0.001)) * on() (sum(increase(http_requests_total{job=\"purchase-api\",handler=\"/predict\"}[2m])) >= bool 10)",
+                "instant": true,
+                "range": false,
+                "datasource": {
+                  "type": "prometheus",
+                  "uid": "purchase-prometheus"
+                },
+                "intervalMs": 1000,
+                "maxDataPoints": 43200
+              }
+            },
+            {
+              "refId": "B",
+              "relativeTimeRange": {
+                "from": 0,
+                "to": 0
+              },
+              "datasourceUid": "__expr__",
+              "model": {
+                "refId": "B",
+                "type": "reduce",
+                "expression": "A",
+                "reducer": "last",
+                "datasource": {
+                  "type": "__expr__",
+                  "uid": "__expr__"
+                },
+                "settings": {
+                  "mode": "dropNN"
+                }
+              }
+            },
+            {
+              "refId": "C",
+              "relativeTimeRange": {
+                "from": 0,
+                "to": 0
+              },
+              "datasourceUid": "__expr__",
+              "model": {
+                "refId": "C",
+                "type": "threshold",
+                "expression": "B",
+                "datasource": {
+                  "type": "__expr__",
+                  "uid": "__expr__"
+                },
+                "conditions": [
+                  {
+                    "type": "query",
+                    "query": {
+                      "params": [
+                        "C"
+                      ]
+                    },
+                    "reducer": {
+                      "type": "last",
+                      "params": []
+                    },
+                    "operator": {
+                      "type": "and"
+                    },
+                    "evaluator": {
+                      "type": "gt",
+                      "params": [
+                        0.05
+                      ]
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "uid": "purchase-latency",
+          "title": "Prediction p95 latency above 1 second",
+          "condition": "C",
+          "for": "1m",
+          "noDataState": "OK",
+          "execErrState": "Alerting",
+          "isPaused": false,
+          "dashboardUid": "purchase-intent-operations",
+          "panelId": 5,
+          "labels": {
+            "component": "G",
+            "severity": "warning"
+          },
+          "annotations": {
+            "summary": "Prediction p95 latency above 1 second",
+            "description": "Check model inference time and database write latency.",
+            "__dashboardUid__": "purchase-intent-operations",
+            "__panelId__": "5"
+          },
+          "data": [
+            {
+              "refId": "A",
+              "relativeTimeRange": {
+                "from": 180,
+                "to": 0
+              },
+              "datasourceUid": "purchase-prometheus",
+              "model": {
+                "refId": "A",
+                "expr": "histogram_quantile(0.95, sum by (le) (rate(http_request_duration_seconds_bucket{job=\"purchase-api\",handler=\"/predict\"}[2m])))",
+                "instant": true,
+                "range": false,
+                "datasource": {
+                  "type": "prometheus",
+                  "uid": "purchase-prometheus"
+                },
+                "intervalMs": 1000,
+                "maxDataPoints": 43200
+              }
+            },
+            {
+              "refId": "B",
+              "relativeTimeRange": {
+                "from": 0,
+                "to": 0
+              },
+              "datasourceUid": "__expr__",
+              "model": {
+                "refId": "B",
+                "type": "reduce",
+                "expression": "A",
+                "reducer": "last",
+                "datasource": {
+                  "type": "__expr__",
+                  "uid": "__expr__"
+                },
+                "settings": {
+                  "mode": "dropNN"
+                }
+              }
+            },
+            {
+              "refId": "C",
+              "relativeTimeRange": {
+                "from": 0,
+                "to": 0
+              },
+              "datasourceUid": "__expr__",
+              "model": {
+                "refId": "C",
+                "type": "threshold",
+                "expression": "B",
+                "datasource": {
+                  "type": "__expr__",
+                  "uid": "__expr__"
+                },
+                "conditions": [
+                  {
+                    "type": "query",
+                    "query": {
+                      "params": [
+                        "C"
+                      ]
+                    },
+                    "reducer": {
+                      "type": "last",
+                      "params": []
+                    },
+                    "operator": {
+                      "type": "and"
+                    },
+                    "evaluator": {
+                      "type": "gt",
+                      "params": [
+                        1
+                      ]
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "uid": "purchase-db-writes",
+          "title": "Prediction logging failed",
+          "condition": "C",
+          "for": "0s",
+          "noDataState": "OK",
+          "execErrState": "Alerting",
+          "isPaused": false,
+          "dashboardUid": "purchase-intent-operations",
+          "panelId": 12,
+          "labels": {
+            "component": "G",
+            "severity": "warning"
+          },
+          "annotations": {
+            "summary": "Prediction logging failed",
+            "description": "Predictions were served but could not be logged. Monitoring may miss these sessions.",
+            "__dashboardUid__": "purchase-intent-operations",
+            "__panelId__": "12"
+          },
+          "data": [
+            {
+              "refId": "A",
+              "relativeTimeRange": {
+                "from": 180,
+                "to": 0
+              },
+              "datasourceUid": "purchase-prometheus",
+              "model": {
+                "refId": "A",
+                "expr": "sum(increase(purchase_prediction_db_write_errors_total{job=\"purchase-api\"}[2m]))",
+                "instant": true,
+                "range": false,
+                "datasource": {
+                  "type": "prometheus",
+                  "uid": "purchase-prometheus"
+                },
+                "intervalMs": 1000,
+                "maxDataPoints": 43200
+              }
+            },
+            {
+              "refId": "B",
+              "relativeTimeRange": {
+                "from": 0,
+                "to": 0
+              },
+              "datasourceUid": "__expr__",
+              "model": {
+                "refId": "B",
+                "type": "reduce",
+                "expression": "A",
+                "reducer": "last",
+                "datasource": {
+                  "type": "__expr__",
+                  "uid": "__expr__"
+                },
+                "settings": {
+                  "mode": "dropNN"
+                }
+              }
+            },
+            {
+              "refId": "C",
+              "relativeTimeRange": {
+                "from": 0,
+                "to": 0
+              },
+              "datasourceUid": "__expr__",
+              "model": {
+                "refId": "C",
+                "type": "threshold",
+                "expression": "B",
+                "datasource": {
+                  "type": "__expr__",
+                  "uid": "__expr__"
+                },
+                "conditions": [
+                  {
+                    "type": "query",
+                    "query": {
+                      "params": [
+                        "C"
+                      ]
+                    },
+                    "reducer": {
+                      "type": "last",
+                      "params": []
+                    },
+                    "operator": {
+                      "type": "and"
+                    },
+                    "evaluator": {
+                      "type": "gt",
+                      "params": [
+                        0
+                      ]
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "uid": "purchase-data-drift",
+          "title": "Data drift detected",
+          "condition": "C",
+          "for": "20s",
+          "noDataState": "OK",
+          "execErrState": "Alerting",
+          "isPaused": false,
+          "dashboardUid": "purchase-intent-operations",
+          "panelId": 6,
+          "labels": {
+            "component": "G",
+            "severity": "warning"
+          },
+          "annotations": {
+            "summary": "Data drift detected",
+            "description": "F's latest persisted result reports drift. Inspect drift_share and the reference/current windows.",
+            "__dashboardUid__": "purchase-intent-operations",
+            "__panelId__": "6"
+          },
+          "data": [
+            {
+              "refId": "A",
+              "relativeTimeRange": {
+                "from": 180,
+                "to": 0
+              },
+              "datasourceUid": "purchase-postgres",
+              "model": {
+                "refId": "A",
+                "rawSql": "SELECT COALESCE((SELECT dataset_drift::int::double precision FROM monitoring_metrics ORDER BY window_end DESC, id DESC LIMIT 1), 0) AS value",
+                "format": "table",
+                "rawQuery": true,
+                "datasource": {
+                  "type": "postgres",
+                  "uid": "purchase-postgres"
+                },
+                "intervalMs": 1000,
+                "maxDataPoints": 43200
+              }
+            },
+            {
+              "refId": "B",
+              "relativeTimeRange": {
+                "from": 0,
+                "to": 0
+              },
+              "datasourceUid": "__expr__",
+              "model": {
+                "refId": "B",
+                "type": "reduce",
+                "expression": "A",
+                "reducer": "last",
+                "datasource": {
+                  "type": "__expr__",
+                  "uid": "__expr__"
+                },
+                "settings": {
+                  "mode": "dropNN"
+                }
+              }
+            },
+            {
+              "refId": "C",
+              "relativeTimeRange": {
+                "from": 0,
+                "to": 0
+              },
+              "datasourceUid": "__expr__",
+              "model": {
+                "refId": "C",
+                "type": "threshold",
+                "expression": "B",
+                "datasource": {
+                  "type": "__expr__",
+                  "uid": "__expr__"
+                },
+                "conditions": [
+                  {
+                    "type": "query",
+                    "query": {
+                      "params": [
+                        "C"
+                      ]
+                    },
+                    "reducer": {
+                      "type": "last",
+                      "params": []
+                    },
+                    "operator": {
+                      "type": "and"
+                    },
+                    "evaluator": {
+                      "type": "gt",
+                      "params": [
+                        0.5
+                      ]
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "uid": "purchase-monitor-stale",
+          "title": "Monitoring window missing or stale",
+          "condition": "C",
+          "for": "1m",
+          "noDataState": "Alerting",
+          "execErrState": "Alerting",
+          "isPaused": false,
+          "dashboardUid": "purchase-intent-operations",
+          "panelId": 15,
+          "labels": {
+            "component": "G",
+            "severity": "warning"
+          },
+          "annotations": {
+            "summary": "Monitoring window missing or stale",
+            "description": "No monitoring result within 10 minutes. Check F's scheduled flow and PostgreSQL writes.",
+            "__dashboardUid__": "purchase-intent-operations",
+            "__panelId__": "15"
+          },
+          "data": [
+            {
+              "refId": "A",
+              "relativeTimeRange": {
+                "from": 180,
+                "to": 0
+              },
+              "datasourceUid": "purchase-postgres",
+              "model": {
+                "refId": "A",
+                "rawSql": "SELECT COALESCE(EXTRACT(EPOCH FROM (NOW() - MAX(window_end))), 1e9)::double precision AS value FROM monitoring_metrics",
+                "format": "table",
+                "rawQuery": true,
+                "datasource": {
+                  "type": "postgres",
+                  "uid": "purchase-postgres"
+                },
+                "intervalMs": 1000,
+                "maxDataPoints": 43200
+              }
+            },
+            {
+              "refId": "B",
+              "relativeTimeRange": {
+                "from": 0,
+                "to": 0
+              },
+              "datasourceUid": "__expr__",
+              "model": {
+                "refId": "B",
+                "type": "reduce",
+                "expression": "A",
+                "reducer": "last",
+                "datasource": {
+                  "type": "__expr__",
+                  "uid": "__expr__"
+                },
+                "settings": {
+                  "mode": "dropNN"
+                }
+              }
+            },
+            {
+              "refId": "C",
+              "relativeTimeRange": {
+                "from": 0,
+                "to": 0
+              },
+              "datasourceUid": "__expr__",
+              "model": {
+                "refId": "C",
+                "type": "threshold",
+                "expression": "B",
+                "datasource": {
+                  "type": "__expr__",
+                  "uid": "__expr__"
+                },
+                "conditions": [
+                  {
+                    "type": "query",
+                    "query": {
+                      "params": [
+                        "C"
+                      ]
+                    },
+                    "reducer": {
+                      "type": "last",
+                      "params": []
+                    },
+                    "operator": {
+                      "type": "and"
+                    },
+                    "evaluator": {
+                      "type": "gt",
+                      "params": [
+                        600
+                      ]
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
