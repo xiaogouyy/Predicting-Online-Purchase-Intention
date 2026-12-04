@@ -182,6 +182,10 @@ docker compose exec monitor prefect deployment run 'drift-monitoring/every-5-min
 
 *The web form with the pre-filled sample session: a purchase probability of 59.3% is above the 36% decision threshold, so a purchase is predicted.*
 
+![Grafana before the drift traffic: API up, champion ready, awaiting monitor](docs/screenshots/grafana-start.png)
+
+*Grafana right after startup and one prediction from the web form: the API is up and the champion ready, and no drift check has run yet ("Awaiting monitor").*
+
 ![Grafana: API up, champion ready, latest window DRIFT](docs/screenshots/grafana-drift.png)
 
 *Grafana after the drift traffic: the API is up and the champion ready; the share of drifted features (green) is far above the threshold (yellow).*
