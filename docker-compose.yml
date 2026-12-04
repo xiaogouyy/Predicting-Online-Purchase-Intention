@@ -3,7 +3,8 @@
 # Copy .env.example to .env and set local passwords first; see monitoring/README.md.
 #
 # Training side of the stack:
-#   mlflow   experiment tracking + Model Registry           http://localhost:5000
+#   mlflow   experiment tracking + Model Registry           http://localhost:5050
+#            (host port 5050: macOS AirPlay Receiver holds 5000; containers still use mlflow:5000)
 #   prefect  Prefect server and UI                          http://localhost:4200
 #   trainer  runs the training flow once, then exits (skipped if a champion is already registered)
 #   retrain  serves the flow as the deployment "purchase-intent-training/retrain" for drift monitoring
@@ -141,7 +142,7 @@ services:
       --serve-artifacts
       --allowed-hosts mlflow,mlflow:5000,localhost,localhost:*,127.0.0.1,127.0.0.1:*
     ports:
-      - "5000:5000"
+      - "5050:5000"
     volumes:
       - mlflow-data:/mlflow
     healthcheck:
