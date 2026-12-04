@@ -19,9 +19,20 @@ jupyterlab>=4.0
 # Experiment tracking and model registry (local, no account needed)
 mlflow>=3.0
 
+# Orchestration: the training pipeline runs as a Prefect flow (src/training_flow.py)
+prefect>=3.0,<4
+
 # Streamlit frontend
 streamlit>=1.40
 
 # Prediction API (api/)
 fastapi>=0.115
 uvicorn[standard]>=0.30
+sqlalchemy>=2.0
+psycopg[binary]>=3.2   # PostgreSQL driver for DATABASE_URL=postgresql+psycopg://...
+prometheus-client>=0.20
+prometheus-fastapi-instrumentator>=7.0
+-r frontend/requirements.txt
+
+# Data drift reports (component F, src/drift.py)
+evidently>=0.4.30

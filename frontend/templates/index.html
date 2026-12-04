@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Purchase intent · Session insights</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="{{ url_for('index') }}"><span class="brand-mark">S</span> Session insights</a>
+      <span class="header-label">Purchase intention analysis</span>
+    </div>
+  </header>
+
+  <main>
+    <div class="intro">
+      <p class="eyebrow">SESSION ANALYSIS</p>
+      <h1>Understand purchase intent.</h1>
+      <p class="intro-text">Estimate purchase likelihood from a completed browsing session.</p>
+    </div>
+
+    {% if errors %}
+    <section class="error-banner" role="alert" aria-labelledby="error-title">
+      <h2 id="error-title">We couldn't complete this prediction</h2>
+      <ul>{% for error in errors %}<li>{{ error }}</li>{% endfor %}</ul>
+    </section>
+    {% endif %}
+
+    <div class="workspace">
+      <form id="session-form" method="post" action="{{ url_for('predict') }}">
+        <div class="form-topline"><h2>Session details</h2><a href="{{ url_for('index') }}">Reset to sample</a></div>
+        <p class="form-note">Sample values are prefilled. Replace them with the visit you want to score.</p>
+
+        {% for group in groups %}
+        <section class="form-section">
+          <div class="section-heading"><span class="section-number">{{ '%02d'|format(loop.index) }}</span><h3>{{ group.title }}</h3></div>
+          <p class="section-description">{{ group.description }}</p>
+          <div class="field-grid">
+            {% for field in group.fields %}
+            <div class="field">
+              <label for="{{ field.name }}">{{ field.label }}</label>
+              {% if field.type == 'category' %}
+              <select id="{{ field.name }}" name="{{ field.name }}" required>
+                {% for option in field.allowed %}
+                <option value="{{ option }}" {% if values.get(field.name) == option %}selected{% endif %}>{{ option|replace('_', ' ') }}</option>
+                {% endfor %}
+              </select>
+              {% elif field.type == 'bool' %}
+              <select id="{{ field.name }}" name="{{ field.name }}" required>
+                <option value="false" {% if values.get(field.name)|string|lower == 'false' %}selected{% endif %}>No</option>
+                <option value="true" {% if values.get(field.name)|string|lower == 'true' %}selected{% endif %}>Yes</option>
+              </select>
+              {% else %}
+              <input id="{{ field.name }}" name="{{ field.name }}" type="number"
+                     min="{{ field.min }}" {% if field.max is defined %}max="{{ field.max }}"{% endif %}
+                     step="{{ '1' if field.type == 'int' else 'any' }}"
+                     value="{{ values.get(field.name, '') }}" required>
+              {% endif %}
+            </div>
+            {% endfor %}
+          </div>
+        </section>
+        {% endfor %}
+
+        <section class="form-section threshold-section">
+          <h3>Decision threshold <span class="optional">Optional</span></h3>
+          <p class="section-description">The minimum probability for a purchase prediction. Leave blank to use the model's default.</p>
+          <div class="field threshold-field">
+            <label for="threshold">Threshold between 0 and 1</label>
+            <input id="threshold" name="threshold" type="number" min="0" max="1" step="any"
+                   value="{{ threshold }}" placeholder="Use model default">
+          </div>
+        </section>
+        <div class="form-actions"><button id="predict-button" type="submit">Get prediction <span aria-hidden="true">→</span></button></div>
+      </form>
+
+      <aside class="result-column">
+        <section class="result-panel" aria-live="polite">
+          <p class="eyebrow">PREDICTION</p>
+          {% if result %}
+            {% set prediction = result.predictions[0] %}
+            <div class="probability">{{ '%.1f'|format(prediction.probability * 100) }}<span>%</span></div>
+            <p class="probability-label">Estimated purchase probability</p>
+            <div class="probability-track" aria-hidden="true"><span style="width: {{ prediction.probability * 100 }}%"></span></div>
+            <p class="decision {{ 'positive' if prediction.will_purchase else 'negative' }}">{{ 'Purchase predicted' if prediction.will_purchase else 'No purchase predicted' }}</p>
+            <dl class="result-details"><dt>Decision threshold</dt><dd>{{ '%.1f'|format(result.threshold * 100) }}%</dd></dl>
+          {% else %}
+            <div class="empty-result" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+            <h2>Your next insight starts here.</h2>
+            <p class="empty-description">Enter a session's details and select Get prediction to see its estimated purchase likelihood.</p>
+          {% endif %}
+        </section>
+        <section class="context-note">
+          <h3>About this estimate</h3>
+          <p>This model uses whole-session browsing data, including page values. Use the result for completed-session analysis.</p>
+          <p>A predicted purchase indicates that the estimated probability meets the decision threshold.</p>
+        </section>
+      </aside>
+    </div>
+    <footer>Online Shoppers Purchasing Intention · UCI dataset</footer>
+  </main>
+  <script>
+    document.getElementById('session-form').addEventListener('submit', function () {
+      const button = document.getElementById('predict-button');
+      button.disabled = true;
+      button.textContent = 'Getting prediction…';
+    });
+  </script>
+</body>
+</html>

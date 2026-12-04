@@ -1,0 +1,7 @@
+# Install from the repository root: pip install -r frontend/requirements.txt
+Flask>=3.1,<4
+requests>=2.31,<3
+pydantic>=2,<3
+# Imported by the project's shared schema.
+numpy>=2.3
+pandas>=2.2
