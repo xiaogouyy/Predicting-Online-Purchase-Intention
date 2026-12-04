@@ -601,3 +601,18 @@ Permutation importance on a training validation fold: **`PageValues` 0.556**, `M
 2. Sakar, C. & Kastro, Y. (2018). *Online Shoppers Purchasing Intention Dataset*. UCI Machine Learning Repository. https://doi.org/10.24432/C5F88Q
 3. Bergstra, J., & Bengio, Y. (2012). Random search for hyper-parameter optimization. *Journal of Machine Learning Research*, 13, 281–305.
 4. Géron, A. (2019). *Hands-On Machine Learning with Scikit-Learn, Keras, and TensorFlow* (2nd ed.), Appendix B: Machine Learning Project Checklist. O'Reilly.
+## Local verification — December 3, 2026
+
+Frontend and traffic tests: 50 passed.
+
+Both traffic rounds used test_raw.csv, seed 42, and 2 requests per second.
+
+| Mode | Requests | Successful | Failed | Mean latency |
+| --- | ---: | ---: | ---: | ---: |
+| Normal | 200 | 200 | 0 | 47.981 ms |
+| Synthetic drift | 200 | 200 | 0 | 49.230 ms |
+
+Request logs and summaries are saved under results/traffic/.
+
+These runs verify successful API requests in both modes.
+Drift detection and retraining still require verification by component F.
