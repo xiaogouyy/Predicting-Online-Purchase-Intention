@@ -1,6 +1,6 @@
 # Model card: purchase-intent-stacking
 
-A short summary of what the model is, what it is for, how well it works and where it should not be trusted. Format follows Mitchell et al. (2019), *Model Cards for Model Reporting*. Full details are in the [README](../README.md).
+A short summary of what the model is, what it is for, how well it works and where it should not be trusted. Format follows Mitchell et al. (2019), *Model Cards for Model Reporting*. The full analysis is in [08_model_comparison.ipynb](../notebooks/08_model_comparison.ipynb) and [09_fine_tuning.ipynb](../notebooks/09_fine_tuning.ipynb); how the model is served and monitored is in the [README](../README.md).
 
 ## Model details
 
