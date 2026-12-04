@@ -8,6 +8,10 @@ Evidently compares each of the 17 input features of the two sets with a statisti
 and says which features have drifted. Retraining is due when the share of drifted features
 reaches DRIFT_SHARE_THRESHOLD (default 0.3, about 5 of the 17 features).
 
+If Evidently cannot be imported (the current release still imports a function that pandas 3
+removed), the same tests with the same thresholds are computed with scipy, and
+`result.engine` says which one ran.
+
     from drift import compute_drift, load_reference
     result = compute_drift(load_reference(), current_df)
     result.drift_detected, result.share_drifted, result.drifted_columns()
@@ -58,6 +62,8 @@ class DriftResult:
     share_drifted: float
     threshold: float
     columns: dict[str, ColumnDrift] = field(default_factory=dict)
+    engine: str = "evidently"  # "evidently" or "scipy" (fallback, same tests)
+    note: str | None = None
 
     @property
     def drift_detected(self) -> bool:
@@ -72,7 +78,8 @@ class DriftResult:
         return (
             f"{verdict}: {self.n_drifted}/{self.n_columns} features drifted "
             f"(share {self.share_drifted:.2f}, threshold {self.threshold:.2f}; "
-            f"{self.n_current} current vs {self.n_reference} reference sessions). Drifted: {names}"
+            f"{self.n_current} current vs {self.n_reference} reference sessions, {self.engine}). "
+            f"Drifted: {names}"
         )
 
 
@@ -124,20 +131,27 @@ def prepare_frame(df: pd.DataFrame) -> pd.DataFrame:
 def _run_evidently(reference: pd.DataFrame, current: pd.DataFrame) -> dict:
     """Run Evidently's data drift preset and return the report as a dict.
 
-    Evidently 0.7+ keeps the report used here under `evidently.legacy`; older versions have it at
-    the top level. If neither exists, the new API is used (it gives fewer details per column).
+    Tries the report with per-column details first (`evidently.legacy` in 0.7+, top level in older
+    versions), then the new API. Raises ImportError if no Evidently version can run here.
     """
+    errors = []
+    for runner in (_run_evidently_legacy, _run_evidently_new_api):
+        try:
+            return runner(reference, current)
+        except ImportError as e:  # not installed, or an import inside Evidently fails
+            errors.append(f"{runner.__name__}: {e}")
+    raise ImportError("; ".join(errors))
+
+
+def _run_evidently_legacy(reference: pd.DataFrame, current: pd.DataFrame) -> dict:
     try:
         from evidently.legacy.metric_preset import DataDriftPreset
         from evidently.legacy.pipeline.column_mapping import ColumnMapping
         from evidently.legacy.report import Report
     except ImportError:
-        try:
-            from evidently.metric_preset import DataDriftPreset
-            from evidently.pipeline.column_mapping import ColumnMapping
-            from evidently.report import Report
-        except ImportError:
-            return _run_evidently_new_api(reference, current)
+        from evidently.metric_preset import DataDriftPreset
+        from evidently.pipeline.column_mapping import ColumnMapping
+        from evidently.report import Report
 
     mapping = ColumnMapping(
         target=None,
@@ -211,6 +225,44 @@ def parse_report(report: dict, threshold: float, n_reference: int, n_current: in
     )
 
 
+def scipy_drift(reference: pd.DataFrame, current: pd.DataFrame) -> dict[str, ColumnDrift]:
+    """Evidently's default drift tests, computed with scipy. Inputs come from prepare_frame().
+
+    Up to 1,000 reference rows: K-S test for numerical features with more than 5 values,
+    chi-squared test otherwise; drift if p < 0.05. Above 1,000 rows: normed Wasserstein
+    distance (numerical) or Jensen-Shannon distance (categorical); drift if distance >= 0.1.
+    """
+    from scipy import stats
+    from scipy.spatial.distance import jensenshannon
+
+    small = len(reference) <= 1000
+    columns = {}
+    for col in FEATURE_COLUMNS:
+        ref, cur = reference[col], current[col]
+        kind = "num" if col in NUMERICAL_FEATURES else "cat"
+        continuous = kind == "num" and ref.nunique() > 5
+        if small and continuous:
+            name, score = "K-S p_value", float(stats.ks_2samp(ref, cur).pvalue)
+            drifted = score < 0.05
+        elif small:
+            groups = np.r_[np.zeros(len(ref)), np.ones(len(cur))]
+            table = pd.crosstab(pd.concat([ref, cur], ignore_index=True).to_numpy(), groups)
+            score = float(stats.chi2_contingency(table).pvalue) if table.shape[0] > 1 else 1.0
+            name, drifted = "chi-square p_value", score < 0.05
+        elif continuous:
+            std = float(ref.std())
+            score = float(stats.wasserstein_distance(ref, cur)) / std if std > 0 else 0.0
+            name, drifted = "Wasserstein distance (normed)", score >= 0.1
+        else:
+            levels = sorted(set(ref) | set(cur))
+            p_ref = ref.value_counts(normalize=True).reindex(levels, fill_value=0)
+            p_cur = cur.value_counts(normalize=True).reindex(levels, fill_value=0)
+            name, score = "Jensen-Shannon distance", float(jensenshannon(p_ref, p_cur))
+            drifted = score >= 0.1
+        columns[col] = ColumnDrift(col, kind, name, score, bool(drifted))
+    return columns
+
+
 def compute_drift(
     reference: pd.DataFrame,
     current: pd.DataFrame,
@@ -222,7 +274,15 @@ def compute_drift(
     if len(current) < min_rows:
         raise NotEnoughDataError(f"Only {len(current)} current sessions, need at least {min_rows}")
     reference, current = prepare_frame(reference), prepare_frame(current)
-    report = _run_evidently(reference, current)
+    try:
+        report = _run_evidently(reference, current)
+    except ImportError as e:
+        columns = scipy_drift(reference, current)
+        n_drifted = sum(c.drifted for c in columns.values())
+        return DriftResult(
+            len(reference), len(current), len(columns), n_drifted, n_drifted / len(columns), threshold,
+            columns, engine="scipy", note=f"Evidently could not run, same tests computed with scipy ({e})",
+        )
     return parse_report(report, threshold, len(reference), len(current))
 
 
