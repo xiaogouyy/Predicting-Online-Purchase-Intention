@@ -14,7 +14,7 @@ if __name__ == "__main__":
         # CI-only role; the password is provided by the job, not stored in project configs.
         connection.execute(text("CREATE ROLE grafana_reader LOGIN"))
         statement = connection.execute(text(
-            "SELECT format('ALTER ROLE grafana_reader PASSWORD %L', :password)"
+            "SELECT format('ALTER ROLE grafana_reader PASSWORD %L', CAST(:password AS text))"
         ), {"password": os.environ["GRAFANA_DB_PASSWORD"]}).scalar_one()
         connection.exec_driver_sql(statement)
         connection.exec_driver_sql("GRANT USAGE ON SCHEMA public TO grafana_reader")
