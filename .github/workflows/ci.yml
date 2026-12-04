@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main, "feature/**", "feat/**", "fix/**"]
+    branches: [main]
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -65,3 +65,53 @@ jobs:
             htmlcov/
             junit.xml
           if-no-files-found: warn
+
+  # Integration test: build the API image, start the container against a real PostgreSQL
+  # and a model registry, and send it HTTP requests (tests/integration/).
+  api-integration:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        # Throwaway credentials of an ephemeral CI database that only lives for this job.
+        env:
+          POSTGRES_USER: ci
+          POSTGRES_PASSWORD: ci
+          POSTGRES_DB: predictions
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U ci -d predictions"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgresql+psycopg://ci:ci@localhost:5432/predictions
+      API_URL: http://localhost:8000
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements-dev.txt
+      - name: Build the API image
+        # the project image from the root Dockerfile, the same one CD pushes to GHCR
+        run: docker build -t purchase-intent-api:ci .
+      - name: Register a test champion model
+        run: |
+          python tests/integration/register_test_model.py "$RUNNER_TEMP/registry"
+          chmod -R a+rwX "$RUNNER_TEMP/registry"
+      - name: Start the API container
+        # Same absolute path inside the container, because MLflow stores absolute artifact paths.
+        run: |
+          docker run -d --name api --network host \
+            -v "$RUNNER_TEMP/registry:$RUNNER_TEMP/registry" \
+            -e MLFLOW_TRACKING_URI="sqlite:///$RUNNER_TEMP/registry/mlflow.db" \
+            -e DATABASE_URL="$DATABASE_URL" \
+            purchase-intent-api:ci
+      - name: Run integration tests
+        run: python -m pytest -v tests/integration
+      - name: Show API logs
+        if: always()
+        run: docker logs api

@@ -10,6 +10,8 @@ ROOT = Path(__file__).resolve().parents[1]
 # session_preprocessing.py lives in notebooks/ and train_mlflow.py in src/
 sys.path.insert(0, str(ROOT / "notebooks"))
 sys.path.insert(0, str(ROOT / "src"))
+# the prediction API package lives in api/ at the repo root
+sys.path.insert(0, str(ROOT))
 
 MONTHS = ["Feb", "Mar", "May", "June", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
 
