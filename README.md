@@ -22,7 +22,7 @@
 | Yidi Mo | [@hazelmok704-cloud](https://github.com/hazelmok704-cloud) | Technical documentation (README); results synthesis across notebooks |
 | Eric Sun | [@Eric0730-04](https://github.com/Eric0730-04) | K-nearest neighbours, random forest |
 | Vincent Wang | [@VincentWang35](https://github.com/VincentWang35) | EDA, feature engineering, train/test split |
-| Weiwei Xu | [@weiweicathy](https://github.com/weiweicathy) | Business framing, objectives, and assumptions & limitations |
+| Weiwei Xu | [@weiweicathy](https://github.com/weiweicathy) | **INSY 674:** business framing, objectives, and assumptions & limitations<br>**INSY 684 (data & CI/CD):** shared 17-feature schema, data split/validation and model-input preparation with tests, CI (ruff lint + pytest), CD to GHCR (PRs #25, #26, #27, #28, #29, #33) |
 
 ---
 
