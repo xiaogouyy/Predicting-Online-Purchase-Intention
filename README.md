@@ -281,7 +281,7 @@ flowchart LR
 
 **Tests used.** The same as Evidently's defaults: up to 1,000 reference rows, a K-S test (numerical) or chi-squared test (categorical), drift if p < 0.05; above 1,000 rows, the normed Wasserstein distance or the Jensen-Shannon distance, drift if the distance is at least 0.1. The decision uses the *share* of drifted features, not a single feature, because one test out of 17 can fail by chance.
 
-**Evidently and pandas 3.** The current Evidently release still imports a pandas function that pandas 3 removed, so it cannot run in our environment. `src/drift.py` tries Evidently first and otherwise computes the same tests with scipy; `drift_runs.engine` records which one ran.
+**Evidently compatibility.** Requirements constrain Evidently 0.7.23 with pandas 2 because its legacy adapter imports an API removed in pandas 3. The standard stack therefore uses Evidently. `src/drift.py` still has an explicitly recorded SciPy fallback if an independently configured environment cannot import Evidently; `drift_runs.engine` records which one ran.
 
 **Check on component E's traffic logs** (`results/traffic/`, 200 sessions each):
 
@@ -319,7 +319,7 @@ python src/drift_monitor.py --serve         # every MONITOR_INTERVAL_MINUTES (de
 - `drift_runs`: F's audit, one row per check, including `not_enough_data` checks, whether retraining was requested and the Prefect run name.
 - `drift_features`: one row per feature and check (test, score, drifted or not).
 
-**In docker compose**, the monitor reuses the training image (the service below is for the full-stack compose file):
+**In docker compose**, the monitor reuses the training image. The complete service is included in [docker-compose.yml](docker-compose.yml); the essential wiring is:
 
 ```yaml
   monitor:
@@ -703,6 +703,7 @@ results are shown as unknown and raise a freshness alert. Labelled performance
 metrics stay empty when ground truth is unavailable.
 
 See [setup, alert thresholds and the F/G SQL contract](monitoring/README.md) and
-[normal/drift verification evidence](docs/monitoring/README.md). F's scheduled
-metrics writer and retraining flow remain separate integration work; G includes
-a one-off verification helper to measure actual logged prediction windows.
+[normal/drift verification evidence](docs/monitoring/README.md). The Compose
+`monitor` service now runs F's scheduled writer and retraining trigger. The
+[scheduled F/G integration report](docs/monitoring/scheduled-20261204/README.md)
+records automatic writes, alert firing/recovery and champion reload.

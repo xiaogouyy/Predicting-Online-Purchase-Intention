@@ -1,6 +1,6 @@
 # Python 3.11+ (numpy 2.3 needs it). Results were produced with Python 3.12.
 numpy>=2.3
-pandas>=2.2
+pandas>=2.2,<3       # Evidently's legacy drift adapter imports APIs removed in pandas 3
 scipy>=1.16
 matplotlib>=3.10
 seaborn>=0.13.2
@@ -35,4 +35,4 @@ prometheus-fastapi-instrumentator>=7.0
 -r frontend/requirements.txt
 
 # Data drift reports (component F, src/drift.py)
-evidently>=0.4.30
+evidently==0.7.23

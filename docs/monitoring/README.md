@@ -1,5 +1,9 @@
 # Component G: normal and drift verification
 
+**Latest:** [scheduled F/G integration on December 4](scheduled-20261204/README.md)
+verifies the automatic monitor, database writes, alerts, retraining and reload.
+The report below preserves the original December 3 one-off verification.
+
 Verified locally on **3 December 2026 (America/Toronto)** using the running Compose
 stack, the project's standard Prefect training flow, and MLflow's registered
 `purchase-intent-stacking@champion` version 1. Requests were served by the real API
@@ -20,7 +24,7 @@ The Grafana PostgreSQL data source read each saved result. `engine` is explicitl
 `evidently`, using Evidently 0.7.23/pandas 2.3.3 in an isolated verification
 environment. The one-off [verification helper](../../monitoring/record_window.py)
 called the reviewed F module from PR #38 (`aa23d5b`); it did not implement or claim
-F's pending scheduled writer/retraining flow. Metrics were computed from the
+F's scheduled writer/retraining flow, which was not available during this historical run. Metrics were computed from the
 actual API prediction rows in each exact request window, with 9,764 reference
 training sessions. No original Revenue labels were reused after feature shifts.
 Accuracy and F1 remain NULL because observed ground truth is not logged by the API.
@@ -72,6 +76,7 @@ normalized in the published traffic summaries.
 - `grafana_reader`: SELECT permitted; INSERT, UPDATE and DELETE denied.
 
 The CI job repeats scraping, datasource/dashboard provisioning, panel queries and
-alert transitions with disposable containers on every PR. F's scheduled persistence,
-ground-truth metrics and automatic retraining still need their separate end-to-end
-verification; this evidence validates G's integration and the one-off measured replay.
+alert transitions with disposable containers on every PR. This historical report
+validates the one-off measured replay; the December 4 report above adds scheduled
+persistence, actual automatic retraining and API reload. Ground-truth metrics
+remain unavailable without observed purchase labels.

@@ -1,11 +1,14 @@
 """Exercise real Prometheus, Grafana provisioning and the normal/firing/recovered drift alert.
 
 Skipped unless both service URLs are explicitly set. Run against a disposable test stack:
-these tests insert a labelled integration fixture into monitoring_metrics and delete it after.
+F computes window results from real API calls; test fixtures are removed afterwards.
 """
 
 import os
 import time
+from dataclasses import replace
+from datetime import datetime, timezone
+from types import SimpleNamespace
 
 import pytest
 import requests
@@ -85,28 +88,73 @@ def test_prometheus_scrapes_the_real_api_and_grafana_loads_both_sources(grafana)
 
 
 def test_native_grafana_drift_alert_fires_and_recovers(grafana):
+    import drift_monitor
+    from conftest import make_sessions
+    from frontend.traffic import apply_drift
+
     engine = create_engine(os.environ["DATABASE_URL"])
-    identifier = None
+    store = drift_monitor.DriftStore(os.environ["DATABASE_URL"])
+    reference = make_sessions(n=600, seed=1).drop(columns="Revenue")
+    normal = make_sessions(n=300, seed=2).drop(columns="Revenue")
+    source = "integration-fg-test"
+    settings = drift_monitor.MonitorSettings(
+        database_url=os.environ["DATABASE_URL"], window_minutes=10, max_rows=300,
+        min_rows=100, threshold=0.3, interval_minutes=5, cooldown_minutes=0,
+        retrain=True, data_source=source,
+    )
+    store.create_tables()
+    run_ids = []
+    retraining = []
+    with engine.connect() as connection:
+        before = connection.execute(text("SELECT COALESCE(MAX(id), 0) FROM predictions")).scalar_one()
+
+    def request_retraining(reason):
+        retraining.append(reason)
+        return SimpleNamespace(name="ci-drift-retraining-request")
+
+    def send_and_check(records):
+        response = requests.post(f"{os.environ['API_URL']}/predict", json={"sessions": records}, timeout=30)
+        response.raise_for_status()
+        assert len(response.json()["predictions"]) == 300
+        result = drift_monitor.run_check(
+            store, reference, settings, request_retraining, now=datetime.now(timezone.utc),
+        )
+        run_ids.append(result["run_id"])
+        return result
+
     try:
-        with engine.begin() as connection:
-            identifier = connection.execute(text(
-                "INSERT INTO monitoring_metrics (window_start, window_end, dataset_drift, drift_share, "
-                "sample_count, data_source) VALUES (NOW() - INTERVAL '1 minute', NOW(), false, 0, 200, "
-                "'integration-test') RETURNING id"
-            )).scalar_one()
+        result = send_and_check(normal.to_dict(orient="records"))
+        assert result["status"] == "no_drift" and not retraining
         wait_for(lambda: drift_state(grafana) == "inactive")
-        with engine.begin() as connection:
-            connection.execute(text(
-                "UPDATE monitoring_metrics SET dataset_drift = true, drift_share = 0.6, window_end = NOW() WHERE id = :id"
-            ), {"id": identifier})
+        result = send_and_check([apply_drift(row) for row in normal.to_dict(orient="records")])
+        assert result["status"] == "drift" and result["retrain_requested"]
+        assert retraining == ["drift"]
         wait_for(lambda: drift_state(grafana) == "firing")
-        with engine.begin() as connection:
-            connection.execute(text(
-                "UPDATE monitoring_metrics SET dataset_drift = false, drift_share = 0, window_end = NOW() WHERE id = :id"
-            ), {"id": identifier})
+        # Establish this episode independently of earlier disposable-stack runs,
+        # then verify the real 60-minute cooldown against its persisted request.
+        settings = replace(settings, cooldown_minutes=60)
+        cooldown = drift_monitor.run_check(store, reference, settings, request_retraining)
+        run_ids.append(cooldown["run_id"])
+        assert cooldown["drift_detected"] and not cooldown["retrain_requested"]
+        assert retraining == ["drift"]
+        recovered = make_sessions(n=300, seed=3).drop(columns="Revenue")
+        result = send_and_check(recovered.to_dict(orient="records"))
+        assert result["status"] == "no_drift" and len(retraining) == 1
         wait_for(lambda: drift_state(grafana) == "inactive")
+        with engine.connect() as connection:
+            rows = connection.execute(text(
+                "SELECT engine, sample_count, accuracy, f1 FROM monitoring_metrics WHERE data_source = :source"
+            ), {"source": source}).all()
+        assert len(rows) == 4
+        assert all(row.engine == "evidently" and row.sample_count == 300 for row in rows)
+        assert all(row.accuracy is None and row.f1 is None for row in rows)
     finally:
-        if identifier is not None:
-            with engine.begin() as connection:
-                connection.execute(text("DELETE FROM monitoring_metrics WHERE id = :id"), {"id": identifier})
+        with engine.begin() as connection:
+            connection.execute(text("DELETE FROM monitoring_metrics WHERE data_source = :source"), {"source": source})
+            if run_ids:
+                connection.execute(drift_monitor.drift_features.delete().where(
+                    drift_monitor.drift_features.c.run_id.in_(run_ids)))
+                connection.execute(drift_monitor.drift_runs.delete().where(drift_monitor.drift_runs.c.id.in_(run_ids)))
+            connection.execute(text("DELETE FROM predictions WHERE id > :before"), {"before": before})
+        store.engine.dispose()
         engine.dispose()

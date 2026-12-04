@@ -1,0 +1,110 @@
+{
+  "mode": "normal",
+  "observed_at": "2026-12-04 16:13:53.233928+00:00",
+  "monitoring_window": {
+    "id": 19,
+    "window_start": "2026-12-04 16:03:47.264478+00:00",
+    "window_end": "2026-12-04 16:13:47.264478+00:00",
+    "dataset_drift": false,
+    "drift_share": 0.17647058823529413,
+    "drift_threshold": 0.3,
+    "sample_count": 200,
+    "n_reference": 9764,
+    "n_drifted": 3,
+    "engine": "evidently",
+    "accuracy": null,
+    "f1": null,
+    "model_version": "2",
+    "data_source": "scheduled-fg-validation",
+    "created_at": "2026-12-04 16:13:49.131356+00:00"
+  },
+  "audit_runs": [
+    {
+      "id": 17,
+      "run_at": "2026-12-04 16:13:16.934589+00:00",
+      "status": "drift",
+      "window_start": "2026-12-04 16:03:16.934589+00:00",
+      "window_end": "2026-12-04 16:13:16.934589+00:00",
+      "n_reference": 9764,
+      "n_current": 200,
+      "n_features": 17,
+      "n_drifted": 11,
+      "share_drifted": 0.6470588235294118,
+      "threshold": 0.3,
+      "drift_detected": true,
+      "engine": "evidently",
+      "retrain_requested": false,
+      "retrain_run": null,
+      "detail": "Retraining was already requested at 2026-12-04T16:10:47.078525+00:00; cooldown of 60 minutes."
+    },
+    {
+      "id": 18,
+      "run_at": "2026-12-04 16:13:47.264478+00:00",
+      "status": "no_drift",
+      "window_start": "2026-12-04 16:03:47.264478+00:00",
+      "window_end": "2026-12-04 16:13:47.264478+00:00",
+      "n_reference": 9764,
+      "n_current": 200,
+      "n_features": 17,
+      "n_drifted": 3,
+      "share_drifted": 0.17647058823529413,
+      "threshold": 0.3,
+      "drift_detected": false,
+      "engine": "evidently",
+      "retrain_requested": false,
+      "retrain_run": null,
+      "detail": null
+    }
+  ],
+  "alert_states": [
+    {
+      "name": "Prediction API unavailable",
+      "state": "inactive",
+      "health": "ok"
+    },
+    {
+      "name": "Champion model not loaded",
+      "state": "inactive",
+      "health": "ok"
+    },
+    {
+      "name": "Prediction server error rate above 5%",
+      "state": "inactive",
+      "health": "ok"
+    },
+    {
+      "name": "Prediction p95 latency above 1 second",
+      "state": "inactive",
+      "health": "ok"
+    },
+    {
+      "name": "Prediction logging failed",
+      "state": "inactive",
+      "health": "ok"
+    },
+    {
+      "name": "Data drift detected",
+      "state": "inactive",
+      "health": "ok"
+    },
+    {
+      "name": "Monitoring window missing or stale",
+      "state": "inactive",
+      "health": "ok"
+    }
+  ],
+  "health_before": {
+    "status": "ok",
+    "model_loaded": true,
+    "model_uri": "models:/purchase-intent-stacking@champion",
+    "model_version": "2",
+    "detail": null
+  },
+  "health_after": {
+    "status": "ok",
+    "model_loaded": true,
+    "model_uri": "models:/purchase-intent-stacking@champion",
+    "model_version": "2",
+    "detail": null
+  }
+}

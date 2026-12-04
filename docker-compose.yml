@@ -200,6 +200,34 @@ services:
         condition: service_completed_successfully
     restart: unless-stopped
 
+  monitor:
+    <<: *training-image
+    command: python src/drift_monitor.py --serve
+    environment:
+      <<: *training-env
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-purchase_intent}:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@postgres:5432/${POSTGRES_DB:-purchase_intent}
+      REFERENCE_DATA_PATH: /app/data/processed/train_raw.csv
+      MONITOR_INTERVAL_MINUTES: ${MONITOR_INTERVAL_MINUTES:-5}
+      DRIFT_WINDOW_MINUTES: ${DRIFT_WINDOW_MINUTES:-10}
+      DRIFT_MAX_ROWS: ${DRIFT_MAX_ROWS:-500}
+      DRIFT_MIN_ROWS: ${DRIFT_MIN_ROWS:-100}
+      DRIFT_SHARE_THRESHOLD: ${DRIFT_SHARE_THRESHOLD:-0.3}
+      RETRAIN_COOLDOWN_MINUTES: ${RETRAIN_COOLDOWN_MINUTES:-60}
+      DRIFT_RETRAIN: ${DRIFT_RETRAIN:-true}
+      DRIFT_DATA_SOURCE: ${DRIFT_DATA_SOURCE:-live}
+    volumes:
+      - ./data:/app/data:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+      prefect:
+        condition: service_healthy
+      retrain:
+        condition: service_started
+      api:
+        condition: service_healthy
+    restart: unless-stopped
+
 volumes:
   mlflow-data:
   prefect-data:

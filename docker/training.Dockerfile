@@ -1,5 +1,4 @@
-# Image for the training side of the stack. docker-compose.yml runs four services from it:
-# the MLflow server, the Prefect server, the one-off trainer and the retraining worker,
+# Image shared by the MLflow/Prefect servers, trainer, retraining worker and drift monitor,
 # so the MLflow and Prefect versions are the same in the servers and in the training code.
 FROM python:3.12-slim
 

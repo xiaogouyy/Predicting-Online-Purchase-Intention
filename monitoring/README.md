@@ -11,8 +11,10 @@ flowchart LR
     P[Prometheus] -->|scrape /metrics| API
     G[Grafana dashboard + alerts] -->|PromQL| P
     G -->|read monitoring_metrics| DB
-    F[F: drift computation] -->|window result contract| DB
-    DB -.->|F scheduled reader: follow-up| F
+    F[F: scheduled Prefect monitor] -->|monitoring_metrics + audit rows| DB
+    DB -->|recent predictions| F
+    F -->|drift + cooldown| R[C: retrain deployment]
+    R -->|new champion + reload| API
 ```
 
 ## Start and stop
@@ -28,6 +30,10 @@ docker compose ps -a
 
 The first start trains and registers the champion through C's Prefect flow; allow
 several minutes. Subsequent starts reuse the registered model and persistent data.
+The `monitor` service checks every 5 minutes, writes measured windows automatically,
+and requests C's retraining deployment on drift, with a 60-minute cooldown.
+Evidently 0.7.23 and pandas 2 are constrained together so the normal stack runs
+the actual Evidently adapter; F retains its explicitly labelled SciPy fallback.
 
 | Service | Local URL |
 | --- | --- |
@@ -81,12 +87,12 @@ always shows live evaluation state, including when inspecting historical traffic
 ## Contract with F: persisted window results
 
 `postgres/monitoring.sql` initializes `monitoring_metrics` on a new PostgreSQL
-volume. It is G's read contract, ready for F's scheduled writer. At this change's
-base, PR #38 supplies drift computation, but scheduling/persistence/retraining are
-still F follow-up work. Those are not implemented by Grafana or by this PR.
+volume. F's scheduled flow from PR #41 writes this exact contract, together with
+its `drift_runs` / `drift_features` audit tables. The root Compose file starts that
+monitor alongside G's services. PR #41 is merged into main; this G integration
+builds on its original implementation and preserves F's authorship.
 
-F can insert one row per completed window with the following mapping, or provide a
-view with these columns if its eventual storage table has another name:
+F inserts one row per sufficiently populated window with the following mapping:
 
 | SQL column | F / meaning |
 | --- | --- |
@@ -110,7 +116,38 @@ observed Revenue labels, and original labels cease to be valid after synthetic
 feature shifts. The performance panel stays empty until F supplies valid labelled
 window results; G does not fill it with invented values.
 
-## Reproduce normal and drift evidence
+## Verify the scheduled F/G pipeline
+
+Start the full stack, then use the read-only observer below. It sends E's requests
+and waits for F to write a result and Grafana to evaluate it. It never inserts or
+updates monitoring results.
+
+For a faster demonstration, temporarily use a 30-second schedule and the newest
+200 sessions (the production defaults remain 5 minutes / 500 sessions):
+
+```bash
+MONITOR_INTERVAL_MINUTES=0.5 DRIFT_MAX_ROWS=200 DRIFT_DATA_SOURCE=scheduled-fg-validation \
+  docker compose up -d --no-build monitor
+python monitoring/verify_scheduled.py --mode normal --output /tmp/fg-normal
+python monitoring/verify_scheduled.py --mode drift --wait-retrain --output /tmp/fg-drift
+python monitoring/verify_scheduled.py --mode normal --output /tmp/fg-recovered
+```
+
+The drift round waits for the API to serve a new champion version after automatic
+retraining/reload. A cooldown can legitimately suppress a second request: run this
+on a fresh demo or inspect F's audit before using `--wait-retrain`. The normal
+round after drift checks alert recovery. The verifier saves observed rows, audit
+decisions, alert states, model versions and traffic summaries.
+
+Restore the normal schedule/settings after the demonstration:
+
+```bash
+docker compose up -d --no-build monitor
+```
+
+See the [scheduled integration evidence](../docs/monitoring/scheduled-20261204/README.md).
+
+## Original one-off replay evidence
 
 Use E's simulator against the running API. Save each round's exact time bounds:
 
@@ -119,9 +156,8 @@ python -m frontend.traffic --mode normal --requests 200 --rps 2 --seed 42 --outp
 python -m frontend.traffic --mode drift  --requests 200 --rps 2 --seed 42 --output /tmp/g-drift
 ```
 
-F's scheduled monitor should write its result after each round. Until that writer
-is available, G's **one-off verification helper** can read the actual PostgreSQL
-prediction window and call F's existing `compute_drift` implementation:
+The earlier December 3 run used the **one-off verification helper** below before
+F's scheduled writer was available. It remains useful for an exact-window diagnosis:
 
 ```bash
 python -m venv .venv-observability
@@ -151,9 +187,11 @@ or drift detection succeeded.
 CI builds and starts the API with a registered test model and PostgreSQL, then
 starts real Prometheus and Grafana using these committed configurations. Integration
 tests verify scraping, both data sources, dashboard provisioning and a native
-Grafana drift alert's **Normal → Firing → Normal** transition. That CI test uses a
-disposable, explicitly labelled SQL fixture and removes it afterwards; it is not
-the source of the normal/drift screenshots.
+Grafana drift alert's **Normal → Firing → Normal** transition. The CI test sends
+normal/drift/recovery requests to the real API, calls F against PostgreSQL, and
+checks the real native alert. Only the CI retraining callback is replaced by a spy;
+it also verifies the cooldown. Fixture records are removed afterwards. Scheduled
+monitoring and actual training/reload are additionally exercised in the local evidence.
 
 `tests/integration/test_observability.py` is skipped unless both `PROMETHEUS_URL`
 and `GRAFANA_URL` are set. Do not point the alert-transition test at an active

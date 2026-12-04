@@ -1,0 +1,31 @@
+{
+  "prefect_flow": {
+    "id": "aaadd060-4139-4ecb-ae8c-bec56117c5ba",
+    "name": "heavy-parakeet",
+    "state_type": "COMPLETED",
+    "state_name": "Completed",
+    "start_time": "2026-12-04T16:11:00.741110Z",
+    "end_time": "2026-12-04T16:12:22.021777Z",
+    "parameters": {
+      "quick": false,
+      "reason": "drift"
+    },
+    "deployment_id": "ae15e666-6141-419d-948e-172aabb9fb93"
+  },
+  "champion": {
+    "name": "purchase-intent-stacking",
+    "version": "2",
+    "status": "READY",
+    "run_id": "37e8b7f7e4f841109586b04537358aa5",
+    "aliases": [
+      "champion"
+    ]
+  },
+  "api_health": {
+    "status": "ok",
+    "model_loaded": true,
+    "model_uri": "models:/purchase-intent-stacking@champion",
+    "model_version": "2",
+    "detail": null
+  }
+}
