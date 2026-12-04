@@ -17,6 +17,7 @@ WORKDIR /app
 
 # requirements first, so a code change does not reinstall everything
 COPY requirements.txt .
+COPY frontend/requirements.txt frontend/requirements.txt
 RUN pip install -r requirements.txt
 
 # only the code the training needs; data/ is mounted by docker compose
