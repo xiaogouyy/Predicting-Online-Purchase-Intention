@@ -97,7 +97,7 @@ flowchart LR
 ├── requirements-dev.txt            ← + pytest, coverage and ruff (CI)
 ├── ruff.toml                       ← lint rules checked by CI
 ├── Dockerfile, .dockerignore       ← project image (prediction API), pushed to GHCR by CD
-├── .github/workflows/ci.yml        ← GitHub Actions CI: ruff lint + pytest on every push and pull request
+├── .github/workflows/ci.yml        ← GitHub Actions CI: ruff lint + pytest on every pull request and push to main
 ├── .github/workflows/cd.yml        ← GitHub Actions CD: after CI passes on main, push images to ghcr.io
 │
 ├── data/                           ← not committed; see data/README.md for how to get it
@@ -226,7 +226,7 @@ python src/data_validation.py   # download from UCI, check SHA-256, validate, de
 
 ### Continuous integration (GitHub Actions)
 
-[.github/workflows/ci.yml](.github/workflows/ci.yml) runs on every push to `main`, `feature/**`, `feat/**` and `fix/**`, and on every pull request to `main`. It has two jobs; both are required status checks for merging into the protected `main`:
+[.github/workflows/ci.yml](.github/workflows/ci.yml) runs on every pull request to `main` (whatever the branch name) and on every push to `main`, i.e. after a merge, which is what triggers CD. Pushes to other branches do not start a second run, because their pull request already runs CI. It has two jobs; both are required status checks for merging into the protected `main`:
 
 | Job | What it does |
 |---|---|
