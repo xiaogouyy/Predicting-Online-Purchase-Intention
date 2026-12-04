@@ -18,6 +18,8 @@ def test_training_only_cv_and_champion_registration(monkeypatch, sessions, tmp_p
     read_csv = Mock(return_value=train)
     monkeypatch.setattr(training.pd, "read_csv", read_csv)
     monkeypatch.setattr(training, "ROOT", tmp_path)
+    # docker compose sets this to the MLflow server; the test checks the local default
+    monkeypatch.delenv("MLFLOW_TRACKING_URI", raising=False)
     training_path = tmp_path / "train_raw.csv"
     monkeypatch.setattr(training, "TRAIN_FILE", training_path)
 
