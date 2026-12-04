@@ -15,9 +15,8 @@ RUN apt-get update \
 WORKDIR /app
 
 # requirements first, so a code change does not reinstall everything
-COPY requirements.txt .
-COPY frontend/requirements.txt frontend/requirements.txt
-RUN pip install -r requirements.txt
+COPY requirements/base.txt requirements/base.txt
+RUN pip install -r requirements/base.txt
 
 # only the code the training needs; data/ is mounted by docker compose
 COPY src/ src/

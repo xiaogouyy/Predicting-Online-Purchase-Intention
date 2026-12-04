@@ -1,10 +1,25 @@
+# Tool settings only (pytest, coverage, ruff); dependencies are in requirements/.
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.coverage.run]
+branch = true
+source = ["src", "notebooks", "api", "frontend"]
+omit = ["*.ipynb"]
+
+[tool.coverage.report]
+show_missing = true
+precision = 2
+
 # Lint rules for CI (component B). Run locally: ruff check .
 # Rules are listed explicitly so a new ruff release cannot change what CI checks.
+[tool.ruff]
 line-length = 120
 target-version = "py311"
 # The modelling notebooks are graded course work; CI lints the Python modules only.
 extend-exclude = ["*.ipynb"]
 
-[lint]
+[tool.ruff.lint]
 # pycodestyle errors/warnings (no line-length rule) + pyflakes (unused imports, undefined names, ...)
 select = ["E4", "E7", "E9", "F", "W"]

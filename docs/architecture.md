@@ -74,7 +74,7 @@ flowchart LR
 
 | Service | Image (built from) | Owner |
 |---|---|---|
-| `api`, `frontend` | `Dockerfile` → `ghcr.io/xiaogouyy/predicting-online-purchase-intention` | D, E |
+| `api`, `frontend` | `docker/api.Dockerfile` → `ghcr.io/xiaogouyy/predicting-online-purchase-intention-api` | D, E |
 | `mlflow`, `prefect`, `trainer`, `retrain`, `monitor` | `docker/training.Dockerfile` → `…-training` | C, F |
 | `postgres` | `postgres:16` | A |
 | `prometheus` | `prom/prometheus:v3.16.0` | G |

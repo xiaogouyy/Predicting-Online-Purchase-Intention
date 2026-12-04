@@ -86,15 +86,15 @@ All settings are environment variables (`api/config.py`). Passwords go in `.env`
 
 ```bash
 # Locally, from the repo root
-pip install -r requirements.txt
+pip install -r requirements/base.txt
 uvicorn api.main:app --reload          # http://127.0.0.1:8000/docs
 
-# As a container (the project image from the root Dockerfile, also pushed to GHCR by CD)
-docker build -t purchase-intent-api .
+# As a container (docker/api.Dockerfile, also pushed to GHCR by CD as ...-api)
+docker build -f docker/api.Dockerfile -t purchase-intent-api .
 docker run -p 8000:8000 -e MLFLOW_TRACKING_URI=http://host.docker.internal:5000 purchase-intent-api
 
 # Unit tests (no model, database or network needed)
-pytest tests/test_api_*.py
+pytest tests/unit/test_api_*.py
 ```
 
 | Test file | What it checks |

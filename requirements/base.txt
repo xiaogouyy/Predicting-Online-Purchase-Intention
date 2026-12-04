@@ -22,9 +22,6 @@ mlflow>=3.0
 # Orchestration: the training pipeline runs as a Prefect flow (src/training_flow.py)
 prefect>=3.0,<4
 
-# Streamlit frontend
-streamlit>=1.40
-
 # Prediction API (api/)
 fastapi>=0.115
 uvicorn[standard]>=0.30
@@ -36,7 +33,11 @@ prometheus-fastapi-instrumentator>=7.0
 # with 1.46.0 every request fails with a TypeError (HTTP 500). Installed through prefect and mlflow.
 opentelemetry-api<1.46
 opentelemetry-sdk<1.46
--r frontend/requirements.txt
+
+# Web frontend and traffic simulator (frontend/)
+Flask>=3.1,<4
+requests>=2.31,<3
+pydantic>=2,<3
 
 # Data drift reports (component F, src/drift.py)
 evidently==0.7.23

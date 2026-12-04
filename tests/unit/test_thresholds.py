@@ -16,7 +16,7 @@ from sklearn.metrics import (
 )
 
 
-NOTEBOOKS = Path(__file__).resolve().parents[1] / "notebooks"
+NOTEBOOKS = Path(__file__).resolve().parents[2] / "notebooks"
 
 
 def notebook_function(filename, function_name, **bindings):

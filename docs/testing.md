@@ -9,7 +9,7 @@ threshold decisions. GitHub Actions runs them before a pull request can be merge
 From the repository root, with Python 3.12 and a virtual environment activated:
 
 ```bash
-python -m pip install -r requirements-dev.txt
+python -m pip install -r requirements/dev.txt
 python -m pytest -v --cov --cov-report=term-missing \
   --cov-report=xml:coverage.xml --cov-report=html:htmlcov \
   --junitxml=junit.xml
@@ -42,9 +42,9 @@ fails if a helper disappears or is renamed. It does not duplicate the helper's
 implementation. These tests exercise `max_f1_threshold` and `threshold_metrics`;
 the separate inline final-threshold selection cell in notebook 09 is not executed.
 
-Coverage measures lines and branches in the Python modules under `src/` and
-`notebooks/`; `.ipynb` files are explicitly excluded. This percentage does not
-represent coverage of entire notebooks, the future API or Streamlit application.
+Coverage measures lines and branches in the Python modules under `src/`,
+`notebooks/`, `api/` and `frontend/` (settings in `pyproject.toml`); `.ipynb` files
+are explicitly excluded. This percentage does not represent coverage of entire notebooks.
 Coverage is reported without introducing a new percentage gate; pytest failures
 continue to fail the existing `tests` job.
 

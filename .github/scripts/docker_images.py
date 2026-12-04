@@ -6,7 +6,8 @@ Every Dockerfile in the repo becomes one GHCR image, so a new service only needs
     docker/<name>.Dockerfile  -> ghcr.io/<owner>/<repo>-<name>      context: repo root
     <dir>/Dockerfile          -> ghcr.io/<owner>/<repo>-<dir>       context: <dir>/
 
-(The contexts match docker compose: `build: .`, `dockerfile: docker/x.Dockerfile`, `build: ./<dir>`.)
+(The contexts match docker compose: `context: .` + `dockerfile: docker/x.Dockerfile`, or `build: ./<dir>`.)
+The API image is docker/api.Dockerfile, so it is published as ghcr.io/<owner>/<repo>-api.
 
 Usage (inside GitHub Actions): python .github/scripts/docker_images.py >> "$GITHUB_OUTPUT"
 Local check:                    GITHUB_REPOSITORY=owner/Repo python .github/scripts/docker_images.py

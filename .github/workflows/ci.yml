@@ -17,7 +17,7 @@ concurrency:
 
 jobs:
   lint:
-    # Fast check (about 10 s): only ruff is installed. Settings in ruff.toml.
+    # Fast check (about 10 s): only ruff is installed. Settings in pyproject.toml.
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -25,7 +25,7 @@ jobs:
         with:
           python-version: "3.12"
       - name: Install ruff
-        run: pip install "$(grep -E '^ruff==' requirements-dev.txt | cut -d' ' -f1)"
+        run: pip install "$(grep -E '^ruff==' requirements/dev.txt | cut -d' ' -f1)"
       - name: Lint with ruff
         run: ruff check --output-format=github .
 
@@ -37,10 +37,11 @@ jobs:
         with:
           python-version: "3.12"
           cache: pip
+          cache-dependency-path: requirements/*.txt
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install -r requirements-dev.txt
+          pip install -r requirements/dev.txt
       - name: Run unit tests with coverage
         run: >-
           python -m pytest -v --cov --cov-report=term-missing
@@ -91,13 +92,14 @@ jobs:
         with:
           python-version: "3.12"
           cache: pip
+          cache-dependency-path: requirements/*.txt
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install -r requirements-dev.txt
+          pip install -r requirements/dev.txt
       - name: Build the API image
-        # the project image from the root Dockerfile, the same one CD pushes to GHCR
-        run: docker build -t purchase-intent-api:ci .
+        # the API image (docker/api.Dockerfile), the same one CD pushes to GHCR as ...-api
+        run: docker build -f docker/api.Dockerfile -t purchase-intent-api:ci .
       - name: Register a test champion model
         run: |
           python tests/integration/register_test_model.py "$RUNNER_TEMP/registry"

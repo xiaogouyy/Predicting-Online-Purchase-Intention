@@ -9,7 +9,7 @@ response models and the shared feature definitions in `notebooks/schema.py`.
 Run these commands from the repository root:
 
 ```bash
-python -m pip install -r frontend/requirements.txt
+python -m pip install -r requirements/base.txt
 python -m frontend.app
 ```
 
@@ -47,7 +47,6 @@ frontend process independently of the model service.
 - `app.py`: form handling, shared-schema validation and API requests.
 - `templates/index.html`: form and prediction result.
 - `static/style.css`: responsive page styling.
-- `requirements.txt`: dependencies for this component.
 
 ## Traffic simulator (component E)
 
@@ -121,7 +120,7 @@ prediction response alone does not confirm that database logging succeeded.
 From the repository root, with development dependencies installed:
 
 ```bash
-python -m pytest tests/test_frontend.py tests/test_traffic.py -q
+python -m pytest tests/unit/test_frontend.py tests/unit/test_traffic.py -q
 ```
 
 Tests cover the form/API contract, validation, connection and model failures,

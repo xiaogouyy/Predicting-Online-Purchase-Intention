@@ -1,7 +1,8 @@
 # Project image: Python code from src/, api/ and the shared feature pipeline, with all
 # requirements installed. Default command serves the prediction API (component D);
 # docker compose can reuse the same image with another `command:` (training, monitoring).
-# Built and pushed to ghcr.io by .github/workflows/cd.yml after CI passes on main.
+# Built and pushed to ghcr.io (image ...-api) by .github/workflows/cd.yml after CI passes on main.
+# Build from the repo root: docker build -f docker/api.Dockerfile -t purchase-intent-api .
 FROM python:3.12-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
@@ -22,9 +23,8 @@ RUN useradd --create-home --uid 1000 appuser
 WORKDIR /app
 
 # Dependencies first, so code changes do not reinstall them (layer cache)
-COPY requirements.txt .
-COPY frontend/requirements.txt frontend/requirements.txt
-RUN pip install -r requirements.txt
+COPY requirements/base.txt requirements/base.txt
+RUN pip install -r requirements/base.txt
 
 COPY --chown=appuser:appuser . .
 USER appuser
