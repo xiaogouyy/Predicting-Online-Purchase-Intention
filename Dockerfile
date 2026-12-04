@@ -23,6 +23,7 @@ WORKDIR /app
 
 # Dependencies first, so code changes do not reinstall them (layer cache)
 COPY requirements.txt .
+COPY frontend/requirements.txt frontend/requirements.txt
 RUN pip install -r requirements.txt
 
 COPY --chown=appuser:appuser . .
