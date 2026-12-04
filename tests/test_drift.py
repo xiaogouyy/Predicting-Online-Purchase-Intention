@@ -1,10 +1,13 @@
 """Unit tests for src/drift.py (component F: data drift with Evidently)."""
 
+import subprocess
+import sys
+
 import pandas as pd
 import pytest
 
 import drift
-from conftest import make_sessions
+from conftest import ROOT, make_sessions
 from drift import (
     NotEnoughDataError,
     compute_drift,
@@ -148,3 +151,16 @@ def test_scipy_tests_flag_only_the_shifted_features(n):
     for col in ["ProductRelated", "PageValues", "Month", "VisitorType"]:
         assert shifted[col].drifted, (col, shifted[col])
     assert shifted["Region"].drifted is False
+
+
+def test_command_line_runs_from_the_repo_root(tmp_path):
+    """`python src/drift.py` must find the shared schema in notebooks/ without PYTHONPATH."""
+    reference, current = tmp_path / "reference.csv", tmp_path / "current.csv"
+    _features(300, seed=1).to_csv(reference, index=False)
+    simulate_drift(_features(300, seed=2)).to_csv(current, index=False)
+    out = subprocess.run(
+        [sys.executable, "src/drift.py", "--reference", str(reference), "--current", str(current)],
+        cwd=ROOT, capture_output=True, text=True, timeout=120,
+    )
+    assert out.returncode == 0, out.stderr
+    assert out.stdout.startswith("DRIFT"), out.stdout
