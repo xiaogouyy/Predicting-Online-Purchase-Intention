@@ -178,6 +178,10 @@ docker compose exec monitor prefect deployment run 'drift-monitoring/every-5-min
 | Cooldown | The next scheduled check still saw drift but did not retrain again (60-minute cooldown) |
 | Alert | Grafana "Data drift detected" firing; the other six rules normal |
 
+![Web form: sample session scored at 59.3%, purchase predicted](docs/screenshots/web-form.png)
+
+*The web form with the pre-filled sample session: a purchase probability of 59.3% is above the 36% decision threshold, so a purchase is predicted.*
+
 ![Grafana: API up, champion ready, latest window DRIFT](docs/screenshots/grafana-drift.png)
 
 *Grafana after the drift traffic: the API is up and the champion ready; the share of drifted features (green) is far above the threshold (yellow).*
