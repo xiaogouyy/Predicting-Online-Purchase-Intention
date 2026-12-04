@@ -1,0 +1,88 @@
+:root {
+  color-scheme: light;
+  --ink: #17283b;
+  --muted: #627285;
+  --blue: #235fd5;
+  --border: #dde4ed;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: #f5f7fb; color: var(--ink); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; font-size: 14px; line-height: 1.5; }
+a { color: var(--blue); }
+.site-header { background: #fff; border-bottom: 1px solid var(--border); }
+.header-inner { max-width: 1200px; margin: auto; padding: 21px 32px; display: flex; align-items: center; justify-content: space-between; }
+.brand { display: inline-flex; gap: 10px; align-items: center; color: var(--ink); text-decoration: none; font-size: 17px; font-weight: 650; }
+.brand-mark { background: var(--blue); color: white; display: inline-grid; place-items: center; width: 31px; height: 31px; border-radius: 8px; font-size: 18px; }
+.header-label { color: var(--muted); font-size: 13px; }
+main { max-width: 1200px; margin: auto; padding: 42px 32px 20px; }
+.intro { margin-bottom: 30px; }
+.eyebrow { font-size: 11px; font-weight: 750; letter-spacing: 1.5px; color: var(--blue); margin: 0 0 12px; }
+h1 { font-size: clamp(28px, 3.5vw, 38px); letter-spacing: -1.2px; line-height: 1.2; margin: 0 0 12px; font-weight: 650; }
+.intro-text { color: var(--muted); font-size: 16px; margin: 0; }
+.workspace { display: grid; grid-template-columns: minmax(0, 1fr) 330px; gap: 26px; align-items: start; }
+form { background: white; border: 1px solid var(--border); border-radius: 13px; overflow: hidden; }
+.form-topline { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 25px 28px 0; }
+.form-topline h2 { margin: 0; font-size: 19px; letter-spacing: -.3px; }
+.form-topline a { font-size: 12px; text-decoration: none; font-weight: 600; }
+.form-topline a:hover { text-decoration: underline; }
+.form-note { color: var(--muted); font-size: 13px; margin: 7px 28px 23px; }
+.form-section { padding: 23px 28px 26px; border-top: 1px solid #eaf0f6; }
+.section-heading { display: flex; align-items: center; gap: 10px; }
+.section-number { font-size: 11px; color: #6b7c91; font-weight: 650; }
+h3 { font-size: 14px; margin: 0; font-weight: 650; }
+.section-description { color: var(--muted); font-size: 12px; margin: 6px 0 19px; }
+.field-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 17px 20px; }
+.field { min-width: 0; }
+label { font-size: 12px; font-weight: 550; display: block; margin-bottom: 7px; }
+input, select { width: 100%; min-height: 41px; border: 1px solid #cdd7e4; border-radius: 6px; padding: 9px 11px; background: #fff; color: var(--ink); font: inherit; font-size: 13px; }
+input:focus, select:focus { outline: 2px solid #bdd2ff; border-color: var(--blue); outline-offset: 1px; }
+input::placeholder { color: #8a96a5; }
+.optional { color: var(--muted); font-size: 11px; font-weight: 400; margin-left: 8px; }
+.threshold-field { max-width: 260px; }
+.form-actions { padding: 21px 28px; background: #fafbfd; border-top: 1px solid #eaf0f6; }
+button { border: 0; border-radius: 7px; background: var(--blue); color: #fff; font: inherit; font-size: 14px; font-weight: 600; padding: 12px 19px; cursor: pointer; }
+button span { margin-left: 20px; }
+button:hover { background: #174cb7; }
+button:focus-visible { outline: 3px solid #acc6ff; outline-offset: 3px; }
+button:disabled { opacity: .65; cursor: wait; }
+.result-column { position: sticky; top: 24px; }
+.result-panel { background: #fff; border: 1px solid var(--border); border-radius: 13px; padding: 27px; }
+.result-panel .eyebrow { margin-bottom: 25px; }
+.empty-result { display: flex; gap: 7px; align-items: end; height: 67px; margin: 15px 0 22px; }
+.empty-result span { display: block; background: #dce7fd; border-radius: 4px 4px 0 0; width: 29px; height: 24px; }
+.empty-result span:nth-child(2) { height: 38px; background: #b8d0fb; }
+.empty-result span:nth-child(3) { height: 50px; background: #85aff0; }
+.empty-result span:nth-child(4) { height: 65px; background: #3971d8; }
+.result-panel h2 { font-size: 21px; font-weight: 600; letter-spacing: -.4px; line-height: 1.35; margin: 0 0 12px; }
+.empty-description { font-size: 13px; color: var(--muted); margin: 0; line-height: 1.7; }
+.probability { font-size: 59px; font-weight: 650; letter-spacing: -3px; line-height: 1; margin: 5px 0 11px; }
+.probability span { font-size: 29px; letter-spacing: -1px; margin-left: 3px; color: var(--muted); }
+.probability-label { font-size: 12px; color: var(--muted); margin: 0; }
+.probability-track { height: 7px; background: #e9eff9; border-radius: 10px; margin: 23px 0; overflow: hidden; }
+.probability-track span { display: block; height: 100%; background: var(--blue); border-radius: 10px; }
+.decision { display: inline-block; border-radius: 5px; padding: 5px 9px; font-size: 12px; font-weight: 600; margin: 0; }
+.positive { background: #e6f3ee; color: #1f6b50; }
+.negative { background: #eef2f8; color: #52657e; }
+.result-details { border-top: 1px solid #eaf0f6; padding-top: 19px; margin: 24px 0 0; display: flex; justify-content: space-between; font-size: 12px; }
+.result-details dt { color: var(--muted); }
+.result-details dd { margin: 0; font-weight: 650; }
+.context-note { margin: 22px 5px; }
+.context-note h3 { font-size: 12px; }
+.context-note p { color: var(--muted); font-size: 12px; line-height: 1.75; margin: 9px 0; }
+.error-banner { border: 1px solid #edc1ae; background: #fff5ef; border-radius: 10px; padding: 17px 23px; margin-bottom: 24px; color: #884124; }
+.error-banner h2 { font-size: 14px; margin: 0 0 5px; }
+.error-banner ul { padding-left: 19px; margin: 0; font-size: 13px; }
+footer { color: #8592a3; font-size: 11px; padding: 26px 0 10px; }
+@media (max-width: 850px) {
+  .workspace { grid-template-columns: minmax(0, 1fr); }
+  .result-column { position: static; }
+  .header-label { display: none; }
+  main { padding: 30px 18px 16px; }
+  .header-inner { padding: 18px; }
+}
+@media (max-width: 480px) {
+  .field-grid { grid-template-columns: minmax(0, 1fr); }
+  .form-section { padding: 22px 20px; }
+  .form-topline { padding: 22px 20px 0; }
+  .form-note { margin-left: 20px; margin-right: 20px; }
+  .form-actions { padding: 20px; }
+}
