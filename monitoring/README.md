@@ -42,7 +42,7 @@ the actual Evidently adapter; F retains its explicitly labelled SciPy fallback.
 | Prometheus targets | http://localhost:9090/targets |
 | Operations dashboard | http://localhost:3000/d/purchase-intent-operations |
 | Grafana alert rules | http://localhost:3000/alerting/list |
-| MLflow / Prefect | http://localhost:5000 / http://localhost:4200 |
+| MLflow / Prefect | http://localhost:5050 / http://localhost:4200 |
 
 Grafana permits local read-only viewing. Sign in with `GRAFANA_ADMIN_USER` (default
 `admin`) and your `.env` password to inspect administration settings. Its PostgreSQL
