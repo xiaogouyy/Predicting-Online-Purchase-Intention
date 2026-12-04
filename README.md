@@ -265,6 +265,78 @@ docker pull ghcr.io/xiaogouyy/predicting-online-purchase-intention:latest
 
 ---
 
+## Drift monitoring and retraining (component F)
+
+**What it does.** The API writes every scored session to the `predictions` table ([api/db.py](api/db.py)). Every 5 minutes, the Prefect flow `drift-monitoring` ([src/drift_monitor.py](src/drift_monitor.py)) takes the sessions of the last 10 minutes (at most the newest 500), compares each of the 17 input features with the training split ([src/drift.py](src/drift.py)), and writes the window result to `monitoring_metrics`, the table Grafana's drift panels and alerts read (component G's contract). If at least **30% of the features** (6 of 17) have drifted, it starts the `retrain` deployment of the training flow (`request_retraining("drift")` in [src/training_flow.py](src/training_flow.py)). That run trains, checks the baseline, registers a new champion and asks the API to `/reload` it.
+
+```mermaid
+flowchart LR
+  P[("predictions table<br/>(API, component D)")] --> M["drift-monitoring flow<br/>every 5 minutes"]
+  R[("train_raw.csv<br/>reference")] --> M
+  M --> W[("monitoring_metrics<br/>one row per window")] --> V["Grafana panels + alerts<br/>(component G)"]
+  M --> T[("drift_runs, drift_features<br/>F's audit")]
+  M -->|"share of drifted features >= 0.3"| C["retrain deployment<br/>(training flow, component C)"]
+  C --> REG["MLflow Registry: new champion"] --> A["API /reload"]
+```
+
+**Tests used.** The same as Evidently's defaults: up to 1,000 reference rows, a K-S test (numerical) or chi-squared test (categorical), drift if p < 0.05; above 1,000 rows, the normed Wasserstein distance or the Jensen-Shannon distance, drift if the distance is at least 0.1. The decision uses the *share* of drifted features, not a single feature, because one test out of 17 can fail by chance.
+
+**Evidently and pandas 3.** The current Evidently release still imports a pandas function that pandas 3 removed, so it cannot run in our environment. `src/drift.py` tries Evidently first and otherwise computes the same tests with scipy; `drift_runs.engine` records which one ran.
+
+**Check on component E's traffic logs** (`results/traffic/`, 200 sessions each):
+
+| Comparison | Drifted features | Share | Decision |
+|---|---|---|---|
+| Normal traffic, first vs second half | none | 0.00 | no drift |
+| Normal traffic vs drift traffic | Administrative, Administrative_Duration, ProductRelated, ProductRelated_Duration, BounceRates, ExitRates, PageValues, VisitorType, Weekend | 0.53 | **drift → retraining** |
+
+The nine features found are exactly the nine features E's drift profile changes.
+
+**How to run** (from the repo root, after `python src/data_validation.py`):
+
+```bash
+python src/drift.py --demo                  # drift check only: training data vs a shifted copy
+python src/drift_monitor.py --dry-run       # one check of the predictions table, no retraining
+python src/drift_monitor.py                 # one check, retraining if drift
+python src/drift_monitor.py --serve         # every MONITOR_INTERVAL_MINUTES (default 5)
+```
+
+| Setting | Default | Meaning |
+|---|---|---|
+| `DATABASE_URL` | `sqlite:///predictions.db` | same database as the API |
+| `REFERENCE_DATA_PATH` | `data/processed/train_raw.csv` | reference sessions |
+| `DRIFT_WINDOW_MINUTES` | 10 | length of the checked window, ending at the check |
+| `DRIFT_MAX_ROWS` | 500 | at most this many (newest) sessions of the window |
+| `DRIFT_MIN_ROWS` | 100 | fewer sessions: no decision, no `monitoring_metrics` row |
+| `DRIFT_DATA_SOURCE` | `live` | label stored with each window, e.g. `drift-replay` for a demo |
+| `DRIFT_SHARE_THRESHOLD` | 0.3 | share of drifted features that counts as drift |
+| `MONITOR_INTERVAL_MINUTES` | 5 | schedule of `--serve` |
+| `RETRAIN_COOLDOWN_MINUTES` | 60 | at most one retraining request per cooldown |
+| `DRIFT_RETRAIN` | `true` | `false` = record drift but never retrain |
+
+**Results tables** (same database as `predictions`):
+- `monitoring_metrics` (G's contract, [monitoring/postgres/monitoring.sql](monitoring/postgres/monitoring.sql)): one row per measured window with `window_start`, `window_end`, `dataset_drift`, `drift_share`, `drift_threshold`, `sample_count`, `n_reference`, `n_drifted`, `engine`, `model_version` and `data_source`. `accuracy` and `f1` stay empty because the API logs have no purchase labels. Grafana's "Data drift detected" alert reads the latest row; its freshness alert fires when no window was written for 10 minutes, so a 5-minute schedule keeps it quiet while traffic flows. A window with fewer than 100 sessions writes no row, so Grafana shows the monitor as waiting instead of a made-up "no drift".
+- `drift_runs`: F's audit, one row per check, including `not_enough_data` checks, whether retraining was requested and the Prefect run name.
+- `drift_features`: one row per feature and check (test, score, drifted or not).
+
+**In docker compose**, the monitor reuses the training image (the service below is for the full-stack compose file):
+
+```yaml
+  monitor:
+    image: purchase-intent-training:latest          # same image as trainer/retrain
+    command: python src/drift_monitor.py --serve
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-purchase_intent}:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@postgres:5432/${POSTGRES_DB:-purchase_intent}
+      PREFECT_API_URL: http://prefect:4200/api      # needed to start the retrain deployment
+      MLFLOW_TRACKING_URI: http://mlflow:5000
+    volumes:
+      - ./data:/app/data                            # train_raw.csv as the reference
+    depends_on: [postgres, prefect, retrain]
+```
+
+For a demo, label the replayed traffic with `DRIFT_DATA_SOURCE` (e.g. `drift-replay`) and shorten `MONITOR_INTERVAL_MINUTES` to see Grafana react faster.
+
+**Limitations.** Retraining uses the same UCI data, so it refreshes the model but cannot learn the new behaviour; in production the retraining set would include recent labelled sessions. The cooldown stops a lasting drift from starting a training run on every check. The synthetic drift traffic has no valid purchase labels, so we monitor input drift, not accuracy.
 ## 1. Frame the problem and look at the big picture
 
 ### Objective
