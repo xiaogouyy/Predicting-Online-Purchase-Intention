@@ -25,15 +25,19 @@ retraining) is built on top of this module.
 
 import argparse
 import os
+import sys
 from dataclasses import dataclass, field
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
 
-from schema import CATEGORICAL_FEATURES, FEATURE_COLUMNS, FEATURE_SPEC, NUMERICAL_FEATURES
-
 ROOT = Path(__file__).resolve().parents[1]
+# The shared schema lives in notebooks/, so `python src/drift.py` works from the repo root
+# (same bootstrap as src/data_validation.py)
+sys.path.insert(0, str(ROOT / "notebooks"))
+from schema import CATEGORICAL_FEATURES, FEATURE_COLUMNS, FEATURE_SPEC, NUMERICAL_FEATURES  # noqa: E402
+
 DEFAULT_REFERENCE_PATH = ROOT / "data" / "processed" / "train_raw.csv"
 DEFAULT_SHARE_THRESHOLD = 0.3
 # Below this many current sessions the statistical tests say little, so no drift decision is made
