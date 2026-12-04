@@ -3,12 +3,14 @@
 import pandas as pd
 import pytest
 
+import drift
 from conftest import make_sessions
 from drift import (
     NotEnoughDataError,
     compute_drift,
     parse_report,
     prepare_frame,
+    scipy_drift,
     simulate_drift,
 )
 from schema import FEATURE_COLUMNS
@@ -110,19 +112,39 @@ def test_simulated_drift_changes_the_features_it_should():
     assert len(shifted) == len(df)
 
 
-# The two tests below run Evidently itself (skipped where it is not installed)
+# End-to-end: Evidently where it runs, otherwise the scipy fallback (same tests)
 
 
 def test_same_distribution_is_not_drift():
-    pytest.importorskip("evidently")
     result = compute_drift(_features(600, seed=1), _features(600, seed=2), threshold=0.3)
     assert result.n_columns == 17
     assert not result.drift_detected, result.summary()
 
 
 def test_shifted_sessions_are_drift():
-    pytest.importorskip("evidently")
     result = compute_drift(_features(600, seed=1), simulate_drift(_features(600, seed=2)), threshold=0.3)
     assert result.drift_detected, result.summary()
     if result.columns["PageValues"].drifted is not None:  # per-column flags exist in the old format
         assert "PageValues" in result.drifted_columns()
+
+
+def test_falls_back_to_scipy_when_evidently_cannot_run(monkeypatch):
+    def broken(reference, current):
+        raise ImportError("cannot import name 'infer_dtype_from_object'")
+
+    monkeypatch.setattr(drift, "_run_evidently", broken)
+    result = compute_drift(_features(600, seed=1), simulate_drift(_features(600, seed=2)), threshold=0.3)
+    assert result.engine == "scipy"
+    assert "infer_dtype_from_object" in result.note
+    assert result.drift_detected
+
+
+@pytest.mark.parametrize("n", [600, 1500])  # p-value tests up to 1,000 rows, distances above
+def test_scipy_tests_flag_only_the_shifted_features(n):
+    reference = prepare_frame(_features(n, seed=1))
+    same = scipy_drift(reference, prepare_frame(_features(n, seed=2)))
+    shifted = scipy_drift(reference, prepare_frame(simulate_drift(_features(n, seed=2))))
+    assert sum(c.drifted for c in same.values()) <= 1
+    for col in ["ProductRelated", "PageValues", "Month", "VisitorType"]:
+        assert shifted[col].drifted, (col, shifted[col])
+    assert shifted["Region"].drifted is False
