@@ -186,6 +186,10 @@ docker compose exec monitor prefect deployment run 'drift-monitoring/every-5-min
 
 *Grafana right after startup and one prediction from the web form: the API is up and the champion ready, and no drift check has run yet ("Awaiting monitor").*
 
+![Grafana with normal traffic: 1.58 req/s, 0% errors, NO DRIFT](docs/screenshots/grafana-normal.png)
+
+*Grafana during normal traffic (`--mode normal`): about 1.6 requests per second, no errors, and the scheduled check found 3 of 17 features drifted (share 0.18, green), below the 0.30 threshold (yellow), so "No drift" and no retraining.*
+
 ![Grafana: API up, champion ready, latest window DRIFT](docs/screenshots/grafana-drift.png)
 
 *Grafana after the drift traffic: the API is up and the champion ready; the share of drifted features (green) is far above the threshold (yellow).*
