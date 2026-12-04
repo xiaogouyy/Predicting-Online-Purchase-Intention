@@ -17,7 +17,8 @@ Dataset: UCI Online Shoppers Purchasing Intention (12,330 sessions, 17 input fea
 | `monitoring/` | G | Prometheus config, Grafana provisioning, dashboards, alert rules, `monitoring_metrics` DDL |
 | `docker-compose.yml`, `docs/`, `README.md` | A | Stack definition, architecture, contract, README |
 | `.github/workflows/` | B | `ci.yml` (lint, tests, integration), `cd.yml` (images to GHCR) |
-| `tests/`, `tests/integration/` | each owner | Unit tests and container tests |
+| `docker/`, `requirements/`, `pyproject.toml` | A | Dockerfiles, dependency lists, pytest/coverage/ruff settings |
+| `tests/unit/`, `tests/integration/` | each owner | Unit tests and container tests |
 
 Plan → as built: `src/schema.py` → `notebooks/schema.py`; `services/api/` → `api/`; `services/frontend/` and `services/simulator/` → `frontend/`; `infra/` → `monitoring/`; `flows/` → `src/`.
 

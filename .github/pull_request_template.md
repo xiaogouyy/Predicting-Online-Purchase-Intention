@@ -4,7 +4,7 @@
 
 ## How it was tested
 
-<!-- Commands you ran and what you saw, e.g. `python -m pytest tests/test_api_validation.py`, `docker compose up --build`, a screenshot. -->
+<!-- Commands you ran and what you saw, e.g. `python -m pytest tests/unit/test_api_validation.py`, `docker compose up --build`, a screenshot. -->
 
 ## Checklist
 

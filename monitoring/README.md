@@ -161,7 +161,7 @@ F's scheduled writer was available. It remains useful for an exact-window diagno
 
 ```bash
 python -m venv .venv-observability
-.venv-observability/bin/pip install -r monitoring/requirements-verification.txt
+.venv-observability/bin/pip install -r requirements/verification.txt
 .venv-observability/bin/python monitoring/record_window.py \
   --start '<started_at_utc from the round summary>' \
   --end '<finished_at_utc from the round summary>' \

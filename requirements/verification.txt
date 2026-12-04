@@ -1,4 +1,5 @@
-# Only for the optional one-off replay verification, not for Grafana or Prometheus.
+# Only for monitoring/record_window.py, the optional one-off replay verification (component G),
+# not for Grafana or Prometheus. Install in its own virtual environment.
 # F's legacy Evidently adapter requires pandas 2; pandas 3 uses its explicit SciPy fallback.
 evidently==0.7.23
 pandas>=2.2,<3
