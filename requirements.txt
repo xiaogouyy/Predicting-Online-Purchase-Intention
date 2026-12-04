@@ -33,3 +33,6 @@ psycopg[binary]>=3.2   # PostgreSQL driver for DATABASE_URL=postgresql+psycopg:/
 prometheus-client>=0.20
 prometheus-fastapi-instrumentator>=7.0
 -r frontend/requirements.txt
+
+# Data drift reports (component F, src/drift.py)
+evidently>=0.4.30
