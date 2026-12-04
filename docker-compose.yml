@@ -31,8 +31,18 @@ services:
       GRAFANA_DB_PASSWORD: ${GRAFANA_DB_PASSWORD:?Set GRAFANA_DB_PASSWORD in .env}
     volumes:
       - postgres-data:/var/lib/postgresql/data
-      - ./monitoring/postgres/01-monitoring.sh:/docker-entrypoint-initdb.d/01-monitoring.sh:ro
-      - ./monitoring/postgres/monitoring.sql:/opt/monitoring/monitoring.sql:ro
+      - type: bind
+        source: ./monitoring/postgres/01-monitoring.sh
+        target: /docker-entrypoint-initdb.d/01-monitoring.sh
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ./monitoring/postgres/monitoring.sql
+        target: /opt/monitoring/monitoring.sql
+        read_only: true
+        bind:
+          create_host_path: false
     ports:
       - "127.0.0.1:5432:5432"
     healthcheck:
@@ -88,7 +98,12 @@ services:
     ports:
       - "127.0.0.1:9090:9090"
     volumes:
-      - ./monitoring/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - type: bind
+        source: ./monitoring/prometheus/prometheus.yml
+        target: /etc/prometheus/prometheus.yml
+        read_only: true
+        bind:
+          create_host_path: false
       - prometheus-data:/prometheus
     depends_on:
       api:
@@ -113,8 +128,18 @@ services:
     ports:
       - "127.0.0.1:3000:3000"
     volumes:
-      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
-      - ./monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - type: bind
+        source: ./monitoring/grafana/provisioning
+        target: /etc/grafana/provisioning
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ./monitoring/grafana/dashboards
+        target: /var/lib/grafana/dashboards
+        read_only: true
+        bind:
+          create_host_path: false
       - grafana-data:/var/lib/grafana
     depends_on:
       postgres:
@@ -177,7 +202,11 @@ services:
     environment:
       <<: *training-env
     volumes:
-      - ./data:/app/data
+      - type: bind
+        source: ./data
+        target: /app/data
+        bind:
+          create_host_path: false
     depends_on:
       mlflow:
         condition: service_healthy
@@ -195,7 +224,11 @@ services:
       # same value as the API's RELOAD_TOKEN, set in .env (never committed)
       RELOAD_TOKEN: ${RELOAD_TOKEN:-}
     volumes:
-      - ./data:/app/data
+      - type: bind
+        source: ./data
+        target: /app/data
+        bind:
+          create_host_path: false
     depends_on:
       trainer:
         condition: service_completed_successfully
@@ -217,7 +250,12 @@ services:
       DRIFT_RETRAIN: ${DRIFT_RETRAIN:-true}
       DRIFT_DATA_SOURCE: ${DRIFT_DATA_SOURCE:-live}
     volumes:
-      - ./data:/app/data:ro
+      - type: bind
+        source: ./data
+        target: /app/data
+        read_only: true
+        bind:
+          create_host_path: false
     depends_on:
       postgres:
         condition: service_healthy
