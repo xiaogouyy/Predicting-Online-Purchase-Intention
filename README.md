@@ -616,3 +616,21 @@ Request logs and summaries are saved under results/traffic/.
 
 These runs verify successful API requests in both modes.
 Drift detection and retraining still require verification by component F.
+
+## Observability: Prometheus and Grafana (component G)
+
+`docker compose up -d --build` starts the API, PostgreSQL, frontend, Prometheus
+and Grafana alongside the existing MLflow/Prefect training services. First copy
+[.env.example](.env.example) to `.env` and set the local passwords. Grafana opens
+at **http://localhost:3000/d/purchase-intent-operations** with its two data sources,
+operations dashboard and seven alert rules automatically provisioned from code.
+
+The dashboard combines API request rate, latency, errors and prediction metrics
+from Prometheus with measured drift windows from PostgreSQL. Missing monitoring
+results are shown as unknown and raise a freshness alert. Labelled performance
+metrics stay empty when ground truth is unavailable.
+
+See [setup, alert thresholds and the F/G SQL contract](monitoring/README.md) and
+[normal/drift verification evidence](docs/monitoring/README.md). F's scheduled
+metrics writer and retraining flow remain separate integration work; G includes
+a one-off verification helper to measure actual logged prediction windows.

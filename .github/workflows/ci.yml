@@ -112,6 +112,35 @@ jobs:
             purchase-intent-api:ci
       - name: Run integration tests
         run: python -m pytest -v tests/integration
+      - name: Prepare observability database
+        env:
+          # Credentials of this job's disposable containers, not project credentials.
+          GRAFANA_DB_PASSWORD: ci-observability-reader
+        run: python tests/integration/prepare_observability.py
+      - name: Start Prometheus and Grafana from versioned configurations
+        run: |
+          docker run -d --name obs-prometheus --network host --add-host api:127.0.0.1 \
+            -v "$PWD/monitoring/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro" \
+            prom/prometheus:v3.16.0
+          docker run -d --name obs-grafana --network host \
+            --add-host prometheus:127.0.0.1 --add-host postgres:127.0.0.1 \
+            -e GF_SECURITY_ADMIN_PASSWORD=ci-observability-admin \
+            -e GF_ANALYTICS_REPORTING_ENABLED=false -e GF_PLUGINS_PREINSTALL_DISABLED=true \
+            -e POSTGRES_DB=predictions -e GRAFANA_DB_PASSWORD=ci-observability-reader \
+            -v "$PWD/monitoring/grafana/provisioning:/etc/grafana/provisioning:ro" \
+            -v "$PWD/monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro" \
+            grafana/grafana:13.3.2
+      - name: Test scraping, provisioning and native alert transitions
+        env:
+          PROMETHEUS_URL: http://localhost:9090
+          GRAFANA_URL: http://localhost:3000
+          GRAFANA_ADMIN_PASSWORD: ci-observability-admin
+        run: python -m pytest -v tests/integration/test_observability.py
+      - name: Show observability logs
+        if: always()
+        run: |
+          docker logs obs-prometheus || true
+          docker logs obs-grafana || true
       - name: Show API logs
         if: always()
         run: docker logs api

@@ -1,5 +1,6 @@
 # docker compose up -d   starts the stack
-# docker compose down    stops it (add -v to also delete the MLflow and Prefect data)
+# docker compose down    stops it (add -v to delete all persisted project data)
+# Copy .env.example to .env and set local passwords first; see monitoring/README.md.
 #
 # Training side of the stack:
 #   mlflow   experiment tracking + Model Registry           http://localhost:5000
@@ -20,6 +21,112 @@ x-training-env: &training-env
   PREFECT_API_URL: http://prefect:4200/api
 
 services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-purchase_intent}
+      POSTGRES_DB: ${POSTGRES_DB:-purchase_intent}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      GRAFANA_DB_PASSWORD: ${GRAFANA_DB_PASSWORD:?Set GRAFANA_DB_PASSWORD in .env}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./monitoring/postgres/01-monitoring.sh:/docker-entrypoint-initdb.d/01-monitoring.sh:ro
+      - ./monitoring/postgres/monitoring.sql:/opt/monitoring/monitoring.sql:ro
+    ports:
+      - "127.0.0.1:5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    restart: unless-stopped
+
+  api:
+    build: .
+    image: purchase-intent-api:latest
+    environment:
+      MLFLOW_TRACKING_URI: http://mlflow:5000
+      MODEL_URI: models:/purchase-intent-stacking@champion
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-purchase_intent}:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@postgres:5432/${POSTGRES_DB:-purchase_intent}
+      RELOAD_TOKEN: ${RELOAD_TOKEN:-}
+    ports:
+      - "127.0.0.1:8000:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      trainer:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+  frontend:
+    build: .
+    image: purchase-intent-api:latest
+    command: python -m frontend.app
+    environment:
+      FRONTEND_HOST: 0.0.0.0
+      FRONTEND_PORT: "5001"
+      PREDICTION_API_URL: http://api:8000/predict
+    ports:
+      - "127.0.0.1:5001:5001"
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:5001/health', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    restart: unless-stopped
+
+  prometheus:
+    image: prom/prometheus:v3.16.0
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=7d
+    ports:
+      - "127.0.0.1:9090:9090"
+    volumes:
+      - ./monitoring/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus-data:/prometheus
+    depends_on:
+      api:
+        condition: service_started
+    restart: unless-stopped
+
+  grafana:
+    image: grafana/grafana:13.3.2
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?Set GRAFANA_ADMIN_PASSWORD in .env}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      # Read-only local viewing; all published ports are bound to localhost.
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_PLUGINS_PREINSTALL_DISABLED: "true"
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/purchase-intent.json
+      POSTGRES_DB: ${POSTGRES_DB:-purchase_intent}
+      GRAFANA_DB_PASSWORD: ${GRAFANA_DB_PASSWORD:?Set GRAFANA_DB_PASSWORD in .env}
+    ports:
+      - "127.0.0.1:3000:3000"
+    volumes:
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafana-data:/var/lib/grafana
+    depends_on:
+      postgres:
+        condition: service_healthy
+      prometheus:
+        condition: service_started
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:3000/api/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    restart: unless-stopped
+
   mlflow:
     <<: *training-image
     # Runs and registry: SQLite file in the mlflow-data volume for now. Set MLFLOW_BACKEND_STORE_URI
@@ -83,7 +190,7 @@ services:
     environment:
       <<: *training-env
       # optional: e.g. http://api:8000/reload, so the API loads the new champion after a retraining run
-      API_RELOAD_URL: ${API_RELOAD_URL:-}
+      API_RELOAD_URL: ${API_RELOAD_URL:-http://api:8000/reload}
       # same value as the API's RELOAD_TOKEN, set in .env (never committed)
       RELOAD_TOKEN: ${RELOAD_TOKEN:-}
     volumes:
@@ -96,3 +203,6 @@ services:
 volumes:
   mlflow-data:
   prefect-data:
+  postgres-data:
+  prometheus-data:
+  grafana-data:

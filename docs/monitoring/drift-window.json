@@ -1,0 +1,30 @@
+{
+  "id": 3,
+  "window_start": "2026-12-04 04:25:56.513767+00:00",
+  "window_end": "2026-12-04 04:27:36.979949+00:00",
+  "dataset_drift": true,
+  "drift_share": 0.6470588235294118,
+  "drift_threshold": 0.3,
+  "sample_count": 200,
+  "n_reference": 9764,
+  "n_drifted": 11,
+  "engine": "evidently",
+  "model_version": "1",
+  "data_source": "drift-api-replay",
+  "drifted_columns": [
+    "Administrative",
+    "Administrative_Duration",
+    "ProductRelated",
+    "ProductRelated_Duration",
+    "BounceRates",
+    "ExitRates",
+    "PageValues",
+    "Browser",
+    "TrafficType",
+    "VisitorType",
+    "Weekend"
+  ],
+  "accuracy": null,
+  "f1": null,
+  "engine_note": null
+}
