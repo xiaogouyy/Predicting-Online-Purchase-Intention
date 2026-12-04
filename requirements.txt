@@ -32,6 +32,10 @@ sqlalchemy>=2.0
 psycopg[binary]>=3.2   # PostgreSQL driver for DATABASE_URL=postgresql+psycopg://...
 prometheus-client>=0.20
 prometheus-fastapi-instrumentator>=7.0
+# FastAPI's built-in telemetry calls opentelemetry._logs.get_logger with the pre-1.46 signature;
+# with 1.46.0 every request fails with a TypeError (HTTP 500). Installed through prefect and mlflow.
+opentelemetry-api<1.46
+opentelemetry-sdk<1.46
 -r frontend/requirements.txt
 
 # Data drift reports (component F, src/drift.py)
